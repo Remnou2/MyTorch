@@ -1,6 +1,7 @@
 from typing import Callable, List
 import numpy as np
 from numpy import float64, ndarray
+import pickle
 
 def sigmoid(x: float64) -> float64:
     return 1 / (1 + np.exp(-x))
@@ -23,7 +24,7 @@ class Layer:
         self.output: ndarray[float64] = np.zeros(size_output)
         #TODO add error function for output layer
 
-    def fill_layer(self, activation_func: Callable[[float64], float64], weight_func: Callable[[int, int], ndarray[float64]], bias_func: Callable[[int], ndarray[float64]]):
+    def fill(self, activation_func: Callable[[float64], float64], weight_func: Callable[[int, int], ndarray[float64]], bias_func: Callable[[int], ndarray[float64]]):
         self.weight_matrix = weight_func(self.size_input, self.size_output)
         self.bias_vector = bias_func(self.size_output)
         self.activation_func = activation_func
@@ -47,12 +48,37 @@ class NeuralNetwork:
                 break
         if layer is None:
             return #TODO handle error
-        layer.fill_layer(activation_func, weight_func, bias_func)
+        layer.fill(activation_func, weight_func, bias_func)
+
+    def save_network(self, filename='model.pkl'):
+        network = {
+            'network': self
+        }
+        with open(filename, 'wb') as f:
+            pickle.dump(network, f)
+
+    def load_network(self, filename='model.pkl'):
+        with open(filename, 'rb') as f:
+            neuralnetwork = pickle.load(f)
+        self.size = neuralnetwork['network'].size
+        self.layers = neuralnetwork['network'].layers
+        self.learning_rate = neuralnetwork['network'].learning_rate
 
 
+# neuralnetwork = NeuralNetwork()
+# neuralnetwork.add_layer(16, 8, "layer1")
+# neuralnetwork.fill_layer("layer1", sigmoid, uniform_xavier_initialization, bias_zeros)
+# neuralnetwork.add_layer(8, 4, "layer2")
+# neuralnetwork.fill_layer("layer2", sigmoid, uniform_xavier_initialization, bias_zeros)
+# neuralnetwork.save_network('save.pkl')
+# neuralnetwork_copy = NeuralNetwork()
+# neuralnetwork_copy.load_network('save.pkl')
+# print(neuralnetwork_copy.layers[0].name)
+# print(neuralnetwork_copy.layers[0].weight_matrix)
 
 neuralnetwork = NeuralNetwork()
-neuralnetwork.add_layer(16, 8, "layer1")
-neuralnetwork.fill_layer("layer1", sigmoid, uniform_xavier_initialization, bias_zeros)
-neuralnetwork.add_layer(8, 4, "layer2")
-neuralnetwork.fill_layer("layer2", sigmoid, uniform_xavier_initialization, bias_zeros)
+neuralnetwork.load_network('save.pkl')
+print(neuralnetwork.layers[0].name)
+print(neuralnetwork.layers[0].weight_matrix)
+print(neuralnetwork.layers[1].name)
+print(neuralnetwork.layers[1].weight_matrix)

@@ -1,1 +1,7 @@
 .venv
+my_torch_analyzer
+my_torch_analyzer.spec
+my_torch_generator
+my_torch_generator.spec
+build
+dist

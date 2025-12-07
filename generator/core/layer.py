@@ -33,6 +33,27 @@ class Layer:
             self.output = self.z
         return self.output
 
+    def error_output(self, expected_output: np.ndarray) -> np.ndarray:
+        self.error = self.output - expected_output
+        return self.error
+
+    def error_hidden(self, next_layer_error: np.ndarray) -> np.ndarray:
+        self.error = np.dot(next_layer_error, self.weight_matrix.T)
+        return self.error
+
+    def gradient_weights(self) -> None:
+        #TODO
+        return
+    
+    def gradient_biases(self) -> None:
+        #TODO
+        return
+
+    def update_layer_weights(self, learning_rate: float) -> None:
+        self.weight_matrix -= learning_rate * self.gradient_weight
+        self.bias_vector -= learning_rate * self.gradient_bias
+        return
+
     def backward(self):
         #TODO compute gradient and use activation_derivative
         return

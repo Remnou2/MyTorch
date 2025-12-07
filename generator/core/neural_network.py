@@ -13,6 +13,7 @@ class NeuralNetwork:
         self.size: int = 0
         self.layers: List[Layer] = []
         self.learning_rate: float = 0.01
+        #TODO add cost function (MSE, etc) sigma (predicted - expected)^2
 
     def add_layer(self, size_input: int, size_output: int, name: str) -> None:
         if self.layers:

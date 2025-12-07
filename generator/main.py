@@ -1,23 +1,22 @@
 import sys
-import pickle
-import numpy
+import numpy as np
 import argparse
+
 from core.logger import logger
-# from save import load_neuron, save_neuron, load_layer, save_layer
-# from neuron import create_neuron, train_model, test_dataset
-# from core.layer import create_layer, test_layer, train_layer
+from core.neural_network import NeuralNetwork, NeuralNetworkError
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="./my_torch_generator",
+        usage="./my_torch_generator config_file_1 nb_1 [config_file_2 nb_2...]",
         add_help=True,
     )
     parser.add_argument(
         "configs",
         nargs="+",
         metavar="config_file nb",
-        help="Configuration file and number of networks to generate in pairs."
+        help="Configuration file and number of networks to generate in pairs.",
     )
 
     args = parser.parse_args()
@@ -27,26 +26,44 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
+def sigmoid(x: np.ndarray) -> np.ndarray:
+    return 1 / (1 + np.exp(-x))
+
+
+def uniform_xavier_initialization(size_input: int, size_output: int) -> np.ndarray:
+    scale: np.ndarray = np.sqrt(6 / (size_input + size_output))
+    return np.random.randn(size_output, size_input) * scale
+
+
+def bias_zeros(size: int) -> np.ndarray:
+    return np.zeros(size)
+
+
 def main() -> int:
-    # dataset_and = [[0, 0, 0],
-    #            [0, 1, 0],
-    #            [1, 0, 0],
-    #            [1, 1, 1]]
-    # dataset_xor = [[0, 0, 0],
-    #                [0, 1, 1],
-    #                [1, 0, 1],
-    #                [1, 1, 0]]
-    # neuron = create_neuron(2)
-    # # neuron = load_neuron()
-    # # train_model(neuron, dataset_and, 1000)
-    # # test_dataset(neuron, dataset_and)
-    # # create_layer(2, 2, 'hidden.pkl')
-    # # create_layer(1, 2, 'output.pkl')
-    # train_layer(dataset_and, 1000)
-    # test_layer(dataset_and)
     try:
         args: argparse.Namespace = parse_args()
         print(args.configs)
+
+        # neuralnetwork = NeuralNetwork()
+        # neuralnetwork.add_layer(16, 8, "layer1")
+        # neuralnetwork.fill_layer("layer1", sigmoid, uniform_xavier_initialization, bias_zeros)
+        # neuralnetwork.add_layer(8, 4, "layer2")
+        # neuralnetwork.fill_layer("layer2", sigmoid, uniform_xavier_initialization, bias_zeros)
+        # neuralnetwork.save_network('save.pkl')
+        # neuralnetwork_copy = NeuralNetwork()
+        # neuralnetwork_copy.load_network('save.pkl')
+        # print(neuralnetwork_copy.layers[0].name)
+        # print(neuralnetwork_copy.layers[0].weight_matrix)
+
+        neuralnetwork = NeuralNetwork()
+        neuralnetwork.load_network("save.pkl")
+        print(neuralnetwork.layers[0].name)
+        print(neuralnetwork.layers[0].weight_matrix)
+        print(neuralnetwork.layers[1].name)
+        print(neuralnetwork.layers[1].weight_matrix)
+    except NeuralNetworkError as e:
+        logger.error("Error occurred:", e)
+        return 84
     except Exception as e:
         logger.error("Error occurred:", e)
         return 84

@@ -9,7 +9,7 @@ def parse_args() -> argparse.Namespace:
         add_help=True,
     )
 
-    mode_group = parser.add_mutually_exclusive_group(required=True)
+    mode_group = parser.add_mutually_exclusive_group()
     mode_group.add_argument(
         "--predict",
         action="store_true",

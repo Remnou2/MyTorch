@@ -1,0 +1,34 @@
+{
+    "neural_network": {
+        "learning_rate": 0.001,
+        "weight_initialization_function": "uniform_xavier_initialization",
+        "bias_initialization_function": "bias_zeros",
+        "gradient_clipping": 10,
+        "batch_size": 15,
+        "loss_function": "mse",
+        "loss_derivation": "mse_derivation",
+        "layers": [
+            {
+                "name": "layer1",
+                "input_size": 128,
+                "output_size": 64,
+                "activation_function": "sigmoid",
+                "activation_derivation": "sigmoid_derivation"
+            },
+            {
+                "name": "layer2",
+                "input_size": 64,
+                "output_size": 32,
+                "activation_function": "sigmoid",
+                "activation_derivation": "sigmoid_derivation"
+            },
+            {
+                "name": "layer3",
+                "input_size": 32,
+                "output_size": 3,
+                "activation_function": "sigmoid",
+                "activation_derivation": "sigmoid_derivation"
+            }
+        ]
+    }
+}

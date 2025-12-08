@@ -29,6 +29,9 @@ def parse_args() -> argparse.Namespace:
 def sigmoid(x: np.ndarray) -> np.ndarray:
     return 1 / (1 + np.exp(-x))
 
+def sigmoid_derivative(x: np.ndarray) -> np.ndarray:
+    s = sigmoid(x)
+    return s * (1 - s)
 
 def uniform_xavier_initialization(size_input: int, size_output: int) -> np.ndarray:
     scale: np.ndarray = np.sqrt(6 / (size_input + size_output))
@@ -46,9 +49,9 @@ def main() -> int:
 
         # neuralnetwork = NeuralNetwork()
         # neuralnetwork.add_layer(16, 8, "layer1")
-        # neuralnetwork.fill_layer("layer1", sigmoid, uniform_xavier_initialization, bias_zeros)
+        # neuralnetwork.fill_layer("layer1", sigmoid, uniform_xavier_initialization, bias_zeros, sigmoid_derivative)
         # neuralnetwork.add_layer(8, 4, "layer2")
-        # neuralnetwork.fill_layer("layer2", sigmoid, uniform_xavier_initialization, bias_zeros)
+        # neuralnetwork.fill_layer("layer2", sigmoid, uniform_xavier_initialization, bias_zeros, sigmoid_derivative)
         # neuralnetwork.save_network('save.pkl')
         # neuralnetwork_copy = NeuralNetwork()
         # neuralnetwork_copy.load_network('save.pkl')

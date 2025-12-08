@@ -3,7 +3,8 @@ import numpy as np
 import argparse
 
 from core.logger import logger
-from core.neural_network import NeuralNetwork, NeuralNetworkError
+from core.neural_network import NeuralNetworkError
+from core.load_config import load_config
 
 
 def parse_args() -> argparse.Namespace:
@@ -20,26 +21,9 @@ def parse_args() -> argparse.Namespace:
     )
 
     args = parser.parse_args()
-
     if len(args.configs) % 2 != 0:
         logger.error("Arguments must be in pairs: config_file nb [config_file nb...]")
     return args
-
-
-def sigmoid(x: np.ndarray) -> np.ndarray:
-    return 1 / (1 + np.exp(-x))
-
-def sigmoid_derivative(x: np.ndarray) -> np.ndarray:
-    s = sigmoid(x)
-    return s * (1 - s)
-
-def uniform_xavier_initialization(size_input: int, size_output: int) -> np.ndarray:
-    scale: np.ndarray = np.sqrt(6 / (size_input + size_output))
-    return np.random.randn(size_output, size_input) * scale
-
-
-def bias_zeros(size: int) -> np.ndarray:
-    return np.zeros(size)
 
 
 def main() -> int:
@@ -58,12 +42,15 @@ def main() -> int:
         # print(neuralnetwork_copy.layers[0].name)
         # print(neuralnetwork_copy.layers[0].weight_matrix)
 
-        neuralnetwork = NeuralNetwork()
-        neuralnetwork.load_network("save.pkl")
-        print(neuralnetwork.layers[0].name)
-        print(neuralnetwork.layers[0].weight_matrix)
-        print(neuralnetwork.layers[1].name)
-        print(neuralnetwork.layers[1].weight_matrix)
+        # neuralnetwork = NeuralNetwork()
+        # neuralnetwork.load_network("save.pkl")
+        # print(neuralnetwork.layers[0].name)
+        # print(neuralnetwork.layers[0].weight_matrix)
+        # print(neuralnetwork.layers[1].name)
+        # print(neuralnetwork.layers[1].weight_matrix)
+
+        load_config(args.configs)
+
     except NeuralNetworkError as e:
         logger.error("Error occurred:", e)
         return 84

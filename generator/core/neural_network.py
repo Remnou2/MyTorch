@@ -9,11 +9,26 @@ class NeuralNetworkError(Exception):
 
 
 class NeuralNetwork:
-    def __init__(self):
+    def __init__(
+        self,
+        learning_rate: float,
+        batch_size: int,
+        gradient_clipping: float,
+        loss_func: Callable[[np.ndarray], np.ndarray],
+        loss_deriv: Callable[[np.ndarray], np.ndarray],
+    ):
         self.size: int = 0
         self.layers: List[Layer] = []
-        self.learning_rate: float = 0.01
-        #TODO add cost function (MSE, etc) sigma (predicted - expected)^2
+
+        self.learning_rate: float = learning_rate
+        self.batch_size: int = batch_size
+        self.gradient_clipping: float = gradient_clipping
+
+        self.loss_function: Callable[[np.ndarray, np.ndarray], float] = loss_func
+        self.loss_derivation: Callable[[np.ndarray, np.ndarray], np.ndarray] = (
+            loss_deriv
+        )
+        # TODO add cost function (MSE, etc) sigma (predicted - expected)^2
 
     def add_layer(self, size_input: int, size_output: int, name: str) -> None:
         if self.layers:
@@ -27,6 +42,7 @@ class NeuralNetwork:
         self,
         name: str,
         activation_func: Callable[[np.ndarray], np.ndarray],
+        derivation_func: Callable[[np.ndarray], np.ndarray],
         weight_func: Callable[[int, int], np.ndarray],
         bias_func: Callable[[int], np.ndarray],
     ) -> None:
@@ -37,7 +53,7 @@ class NeuralNetwork:
                 break
         if layer is None:
             raise NeuralNetworkError(f"Error: Invalid layer name: {name}.")
-        layer.fill(activation_func, weight_func, bias_func)
+        layer.fill(activation_func, derivation_func, weight_func, bias_func)
 
     def save_network(self, filename="model.pkl") -> None:
         network = {"network": self}
@@ -49,7 +65,13 @@ class NeuralNetwork:
             neuralnetwork = pickle.load(f)
         self.size = neuralnetwork["network"].size
         self.layers = neuralnetwork["network"].layers
+
         self.learning_rate = neuralnetwork["network"].learning_rate
+        self.batch_size = neuralnetwork["network"].batch_size
+        self.gradient_clipping = neuralnetwork["network"].gradient_clipping
+
+        self.loss_function = neuralnetwork["network"].loss_function
+        self.loss_derivation = neuralnetwork["network"].loss_derivation
 
     def forward(self, input_data: np.ndarray) -> np.ndarray:
         output: np.ndarray = input_data

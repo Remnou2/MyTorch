@@ -9,27 +9,21 @@ class Layer:
         self.weight_matrix: np.ndarray = np.array([])
         self.bias_vector: np.ndarray = np.array([])
         self.activation_func: Callable[[np.ndarray], np.ndarray] | None = None
-        self.activation_derivative: Callable[[np.ndarray], np.ndarray] | None = None
-        self.z: np.ndarray = np.array([])
-        self.loss_func: Callable[[np.ndarray, np.ndarray], float] | None = None
-        self.loss_func_derivative: Callable[[np.ndarray, np.ndarray], np.ndarray] | None = None
+        self.derivative_func: Callable[[np.ndarray], np.ndarray] | None = None
 
         self.input: np.ndarray = np.array([])
         self.output: np.ndarray = np.array([])
+        self.z: np.ndarray = np.array([])
+
         self.gradient_weight: np.ndarray = np.array([])
         self.gradient_bias: np.ndarray = np.array([])
         #TODO add error function for output layer
 
-    def fill(self, activation_func: Callable[[np.ndarray], np.ndarray], weight_func: Callable[[int, int], np.ndarray], 
-            bias_func: Callable[[int], np.ndarray], activation_derivative: Callable[[np.ndarray], np.ndarray], 
-            loss_func: Callable[[np.ndarray, np.ndarray], float], loss_func_derivative: Callable[[np.ndarray, np.ndarray], np.ndarray]) -> None:
+    def fill(self, activation_func: Callable[[np.ndarray], np.ndarray], derivative_func: Callable[[np.ndarray], np.ndarray], weight_func: Callable[[int, int], np.ndarray], bias_func: Callable[[int], np.ndarray]) -> None:
         self.weight_matrix = weight_func(self.size_input, self.size_output)
         self.bias_vector = bias_func(self.size_output)
         self.activation_func = activation_func
-        self.activation_derivative = activation_derivative
-        self.loss_func = loss_func
-        self.loss_func_derivative = loss_func_derivative
-        return
+        self.derivative_func = derivative_func
 
     def forward(self, input_data: np.ndarray) -> np.ndarray:
         self.input = input_data

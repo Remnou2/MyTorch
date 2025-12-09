@@ -5,22 +5,23 @@
 ## makes stuff
 ##
 
-NAME		=	my_torch_analyzer
+ANALYSER	=	my_torch_analyzer
 GENERATOR	=	my_torch_generator
 
-all: $(NAME)
+ANALYSER_SRC := $(shell find analyzer -name '*.py')
+GENERATOR_SRC := $(shell find generator -name '*.py')
+LIB_SRC := $(shell find my_torch -name '*.py')
 
-analyzer: $(NAME)
+all: $(ANALYSER) $(GENERATOR)
 
-$(NAME):
+$(ANALYSER): $(LIB_SRC) $(ANALYSER_SRC)
 	python3 -m venv .venv
 	./.venv/bin/pip install -r requirements.txt
-	./.venv/bin/pyinstaller analyzer/main.py -F -n $(NAME)
-	mv ./dist/$(NAME) ./
+	./.venv/bin/pyinstaller analyzer/main.py -F -n $(ANALYSER)
+	mv ./dist/$(ANALYSER) ./
 
-generator: $(GENERATOR)
 
-$(GENERATOR):
+$(GENERATOR): $(LIB_SRC) $(GENERATOR_SRC)
 	python3 -m venv .venv
 	./.venv/bin/pip install -r requirements.txt
 	./.venv/bin/pyinstaller generator/main.py -F -n $(GENERATOR)
@@ -36,4 +37,25 @@ fclean:	clean
 
 re:	fclean all
 
-.PHONY: all analyzer generator clean fclean re
+.venv: requirements.txt
+	python3 -m venv .venv
+	./.venv/bin/pip install -r requirements.txt
+
+dev: .venv dev-analyzer dev-generator
+
+dev-analyzer: .venv
+	@echo '#!/bin/bash' > analyzer-dev.sh
+	@echo 'cd "$$(dirname "$$0")"' >> analyzer-dev.sh
+	@echo 'PYTHONPATH="$$(pwd)" ./.venv/bin/python3 analyzer/main.py "$$@"' >> analyzer-dev.sh
+	@chmod +x analyzer-dev.sh
+
+dev-generator: .venv
+	@echo '#!/bin/bash' > generator-dev.sh
+	@echo 'cd "$$(dirname "$$0")"' >> generator-dev.sh
+	@echo 'PYTHONPATH="$$(pwd)" ./.venv/bin/python3 generator/main.py "$$@"' >> generator-dev.sh
+	@chmod +x generator-dev.sh
+
+dev-clean:
+	$(RM) analyzer-dev.sh generator-dev.sh
+
+.PHONY: all clean fclean re dev dev-analyzer dev-generator dev-clean

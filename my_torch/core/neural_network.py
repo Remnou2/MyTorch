@@ -60,18 +60,11 @@ class NeuralNetwork:
         with open(filename, "wb") as f:
             pickle.dump(network, f)
 
-    def load_network(self, filename="model.pkl") -> None:
+    @staticmethod
+    def load_network(filename="model.pkl") -> "NeuralNetwork":
         with open(filename, "rb") as f:
             neuralnetwork = pickle.load(f)
-        self.size = neuralnetwork["network"].size
-        self.layers = neuralnetwork["network"].layers
-
-        self.learning_rate = neuralnetwork["network"].learning_rate
-        self.batch_size = neuralnetwork["network"].batch_size
-        self.gradient_clipping = neuralnetwork["network"].gradient_clipping
-
-        self.loss_function = neuralnetwork["network"].loss_function
-        self.loss_derivation = neuralnetwork["network"].loss_derivation
+        return neuralnetwork["network"]
 
     def forward(self, input_data: np.ndarray) -> np.ndarray:
         output: np.ndarray = input_data

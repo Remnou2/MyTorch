@@ -57,6 +57,7 @@ def main() -> int:
     except Exception as e:
         logger.error("Error occurred:", e)
         return 84
+    return 0
 
 
 if __name__ == "__main__":

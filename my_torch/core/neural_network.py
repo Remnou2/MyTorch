@@ -79,5 +79,14 @@ class NeuralNetwork:
             output = layer.forward(output)
         return output
 
-    def backward_propagation(self) -> None:
+    def backward_propagation(self, expected: np.ndarray) -> None:
+        error = self.loss_derivation(self.layers[-1].output, expected)
+        for i in range(self.size):
+            layer = self.layers[self.size - 1 - i]
+            if i == 0:
+                layer.error_output(expected, self.loss_derivation)
+            else:
+                next_layer = self.layers[self.size - i]
+                layer.error_hidden(next_layer.error)
+            layer.backward(self.learning_rate)
         return

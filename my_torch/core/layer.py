@@ -1,6 +1,7 @@
 from typing import Callable, List
 import numpy as np
 
+
 class Layer:
     def __init__(self, name: str, size_input: int, size_output: int):
         self.name: str = name
@@ -17,9 +18,15 @@ class Layer:
 
         self.gradient_weight: np.ndarray = np.array([])
         self.gradient_bias: np.ndarray = np.array([])
-        #TODO add error function for output layer
+        # TODO add error function for output layer
 
-    def fill(self, activation_func: Callable[[np.ndarray], np.ndarray], derivative_func: Callable[[np.ndarray], np.ndarray], weight_func: Callable[[int, int], np.ndarray], bias_func: Callable[[int], np.ndarray]) -> None:
+    def fill(
+        self,
+        activation_func: Callable[[np.ndarray], np.ndarray],
+        derivative_func: Callable[[np.ndarray], np.ndarray],
+        weight_func: Callable[[int, int], np.ndarray],
+        bias_func: Callable[[int], np.ndarray],
+    ) -> None:
         self.weight_matrix = weight_func(self.size_input, self.size_output)
         self.bias_vector = bias_func(self.size_output)
         self.activation_func = activation_func
@@ -35,29 +42,36 @@ class Layer:
             self.output = self.z
         return self.output
 
-    def error_output(self, expected_output: np.ndarray) -> np.ndarray:
-        #TODO understand why derivative of mean squared
+    def error_output(
+        self,
+        expected_output: np.ndarray,
+        loss_derivation: Callable[[np.ndarray, np.ndarray], np.ndarray],
+    ) -> np.ndarray:
+        # TODO understand why derivative of mean squared
         # self.error = np.square(np.subtract(self.output, expected_output)).mean()
-        if self.derivative_func:
-            self.error = (self.output - expected_output) * self.derivative_func(self.z)
-        else:
-            self.error = (self.output - expected_output)
+        self.error = loss_derivation(
+            self.output, expected_output
+        ) * self.derivative_func(self.z)
         return self.error
 
     def error_hidden(self, next_layer_error: np.ndarray) -> np.ndarray:
         if self.derivative_func:
-            self.error = np.dot(next_layer_error, self.weight_matrix.T) * self.derivative_func(self.z)
+            self.error = np.dot(
+                next_layer_error, self.weight_matrix.T
+            ) * self.derivative_func(self.z)
         else:
             self.error = np.dot(next_layer_error, self.weight_matrix.T)
         return self.error
 
     def gradient_weights(self) -> None:
-        #TODO: Refacto and understand
+        # TODO: Refacto and understand
         # Gradiant clipping
         max_grad: float = 10.0
-        self.gradient_weight = np.clip(np.outer(self.error, self.input), -max_grad, max_grad)
+        self.gradient_weight = np.clip(
+            np.outer(self.error, self.input), -max_grad, max_grad
+        )
         return
-    
+
     def gradient_biases(self) -> None:
         self.gradient_bias = self.error
         return
@@ -67,6 +81,8 @@ class Layer:
         self.bias_vector -= learning_rate * self.gradient_bias
         return
 
-    def backward(self):
-        #TODO compute gradient and use activation_derivative
+    def backward(self, learning_rate: float) -> None:
+        self.gradient_weights()
+        self.gradient_biases()
+        self.update_layer_weights(learning_rate)
         return

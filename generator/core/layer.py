@@ -35,10 +35,10 @@ class Layer:
             self.output = self.z
         return self.output
 
-    def error_output(self, expected_output: np.ndarray) -> np.ndarray:
+    def error_output(self, expected_output: np.ndarray, loss_derivation: Callable[[np.ndarray, np.ndarray], np.ndarray]) -> np.ndarray:
         #TODO understand why derivative of mean squared
         # self.error = np.square(np.subtract(self.output, expected_output)).mean()
-        self.error = (self.output - expected_output) * self.activation_derivative(self.z)
+        self.error = loss_derivation(self.output, expected_output) * self.derivative_func(self.z)
         return self.error
 
     def error_hidden(self, next_layer_error: np.ndarray) -> np.ndarray:
@@ -61,6 +61,8 @@ class Layer:
         self.bias_vector -= learning_rate * self.gradient_bias
         return
 
-    def backward(self):
-        #TODO compute gradient and use activation_derivative
+    def backward(self, learning_rate: float) -> None:
+        self.gradient_weights()
+        self.gradient_biases()
+        self.update_layer_weights(learning_rate)
         return

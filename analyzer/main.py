@@ -43,7 +43,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     try:
         args: argparse.Namespace = parse_args()
-        network: NeuralNetwork = NeuralNetwork.load_network()
+        network: NeuralNetwork = NeuralNetwork.load_network(args.LOADFILE)
         # network.forward()
     except Exception as e:
         logger.error("Error occurred:", e)

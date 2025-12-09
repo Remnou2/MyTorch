@@ -6,3 +6,5 @@ my_torch_generator.spec
 build
 dist
 __pycache__
+*.nn
+dataset

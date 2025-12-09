@@ -1,4 +1,19 @@
+# Root pyrefly config
+# Each subproject (analyzer/ and generator/) has its own pyrefly.toml
+# since they are separate applications with independent module structures
+
 project-includes = [
-    "**/*.py*",
+    "**/*.py",
     "**/*.ipynb",
+]
+
+project-excludes = [
+    ".venv/**",
+    "build/**",
+    "dist/**",
+    "**/*.spec",
+    "**/__pycache__/**",
+    "**/*.pyc",
+    "analyzer/**",
+    "generator/**",
 ]

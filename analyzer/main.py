@@ -1,6 +1,6 @@
 import sys
 import argparse
-from core.logger import logger
+from analyzer.core.logger import logger
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -50,6 +50,7 @@ def main() -> int:
     except Exception as e:
         logger.error("Error occurred:", e)
         return 84
+    return 0
 
 if __name__ == "__main__":
     sys.exit(main())

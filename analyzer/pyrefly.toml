@@ -1,5 +1,6 @@
 project-includes = [
     "**/*.py",
+    "../my_torch/**/*.py",
     "**/*.ipynb",
 ]
 

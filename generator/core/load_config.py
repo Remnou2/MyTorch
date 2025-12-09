@@ -3,10 +3,10 @@ import numpy as np
 import json
 from typing import Dict, Any, List
 
-from core.neural_network import NeuralNetwork
-from utils.activation_functions import sigmoid, sigmoid_derivation
-from utils.cost_functions import mse, mse_derivation
-from utils.init_functions import bias_zeros, uniform_xavier_initialization
+from my_torch.core.neural_network import NeuralNetwork
+from my_torch.utils.activation_functions import sigmoid, sigmoid_derivation
+from my_torch.utils.cost_functions import mse, mse_derivation
+from my_torch.utils.init_functions import bias_zeros, uniform_xavier_initialization
 
 
 def load_config(args: List):

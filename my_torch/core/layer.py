@@ -38,11 +38,17 @@ class Layer:
     def error_output(self, expected_output: np.ndarray) -> np.ndarray:
         #TODO understand why derivative of mean squared
         # self.error = np.square(np.subtract(self.output, expected_output)).mean()
-        self.error = (self.output - expected_output) * self.activation_derivative(self.z)
+        if self.derivative_func:
+            self.error = (self.output - expected_output) * self.derivative_func(self.z)
+        else:
+            self.error = (self.output - expected_output)
         return self.error
 
     def error_hidden(self, next_layer_error: np.ndarray) -> np.ndarray:
-        self.error = np.dot(next_layer_error, self.weight_matrix.T) * self.activation_derivative(self.z)
+        if self.derivative_func:
+            self.error = np.dot(next_layer_error, self.weight_matrix.T) * self.derivative_func(self.z)
+        else:
+            self.error = np.dot(next_layer_error, self.weight_matrix.T)
         return self.error
 
     def gradient_weights(self) -> None:

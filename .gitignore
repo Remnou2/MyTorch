@@ -5,3 +5,4 @@ my_torch_generator
 my_torch_generator.spec
 build
 dist
+__pycache__

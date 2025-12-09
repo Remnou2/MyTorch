@@ -2,9 +2,9 @@ import sys
 import numpy as np
 import argparse
 
-from core.logger import logger
-from core.neural_network import NeuralNetworkError
-from core.load_config import load_config
+from generator.core.logger import logger
+from generator.core.load_config import load_config
+from my_torch.core.neural_network import NeuralNetworkError
 
 
 def parse_args() -> argparse.Namespace:

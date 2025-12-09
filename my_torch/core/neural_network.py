@@ -1,7 +1,7 @@
 from typing import Callable, List
 import numpy as np
 import pickle
-from core.layer import Layer
+from my_torch.core.layer import Layer
 
 
 class NeuralNetworkError(Exception):
@@ -14,8 +14,8 @@ class NeuralNetwork:
         learning_rate: float,
         batch_size: int,
         gradient_clipping: float,
-        loss_func: Callable[[np.ndarray], np.ndarray],
-        loss_deriv: Callable[[np.ndarray], np.ndarray],
+        loss_func: Callable[[np.ndarray, np.ndarray], float],
+        loss_deriv: Callable[[np.ndarray, np.ndarray], np.ndarray],
     ):
         self.size: int = 0
         self.layers: List[Layer] = []

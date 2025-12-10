@@ -18,7 +18,10 @@ class Layer:
 
         self.gradient_weight: np.ndarray = np.array([])
         self.gradient_bias: np.ndarray = np.array([])
+<<<<<<< Updated upstream:my_torch/core/layer.py
         # TODO add error function for output layer
+=======
+>>>>>>> Stashed changes:generator/core/layer.py
 
     def fill(
         self,
@@ -42,6 +45,7 @@ class Layer:
             self.output = self.z
         return self.output
 
+<<<<<<< Updated upstream:my_torch/core/layer.py
     def error_output(
         self,
         expected_output: np.ndarray,
@@ -66,6 +70,17 @@ class Layer:
     def gradient_weights(self) -> None:
         # TODO: Refacto and understand
         # Gradiant clipping
+=======
+    def error_output(self, expected_output: np.ndarray, loss_derivation: Callable[[np.ndarray, np.ndarray], np.ndarray]) -> np.ndarray:
+        self.error = loss_derivation(expected_output, self.output) * self.derivative_func(self.z)
+        return self.error
+
+    def error_hidden(self, next_layer_error: np.ndarray, next_layer_weights: np.ndarray) -> np.ndarray:
+        self.error = np.dot(next_layer_weights.T, next_layer_error) * self.derivative_func(self.z)
+        return self.error
+
+    def gradient_weights(self) -> None:
+>>>>>>> Stashed changes:generator/core/layer.py
         max_grad: float = 10.0
         self.gradient_weight = np.clip(
             np.outer(self.error, self.input), -max_grad, max_grad

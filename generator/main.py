@@ -2,9 +2,13 @@ import sys
 import numpy as np
 import argparse
 
-from generator.core.logger import logger
-from generator.core.load_config import load_config
+from core.logger import logger
+from core.load_config import load_config
 from my_torch.core.neural_network import NeuralNetworkError
+from my_torch.core.neural_network import NeuralNetwork
+from my_torch.utils.activation_functions import sigmoid, sigmoid_derivation
+from my_torch.utils.init_functions import uniform_xavier_initialization, bias_zeros
+from my_torch.utils.cost_functions import mse, mse_derivation
 
 
 def parse_args() -> argparse.Namespace:
@@ -49,13 +53,19 @@ def main() -> int:
         # print(neuralnetwork.layers[1].name)
         # print(neuralnetwork.layers[1].weight_matrix)
 
-        load_config(args.configs)
+        neuralnetwork = NeuralNetwork(0.5, 8, 10.0, mse, mse_derivation)
+        neuralnetwork.add_layer(2, 4, "layer1")
+        neuralnetwork.fill_layer("layer1", sigmoid, sigmoid_derivation, uniform_xavier_initialization, bias_zeros)
+        neuralnetwork.add_layer(4, 1, "layer2")
+        neuralnetwork.fill_layer("layer2", sigmoid, sigmoid_derivation, uniform_xavier_initialization, bias_zeros)
+        neuralnetwork.save_network('save.pkl')
+        neuralnetwork.train(np.array([[0,0],[0,1],[1,0],[1,1]]), np.array([[0],[1],[1],[0]]), 10000)
 
     except NeuralNetworkError as e:
-        logger.error("Error occurred:", e)
+        logger.error("Error occurred: %s", e)
         return 84
     except Exception as e:
-        logger.error("Error occurred:", e)
+        logger.error("Error occurred: %s", e)
         return 84
     return 0
 

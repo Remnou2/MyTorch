@@ -28,7 +28,6 @@ class NeuralNetwork:
         self.loss_derivation: Callable[[np.ndarray, np.ndarray], np.ndarray] = (
             loss_deriv
         )
-        # TODO add cost function (MSE, etc) sigma (predicted - expected)^2
 
     def add_layer(self, size_input: int, size_output: int, name: str) -> None:
         if self.layers:
@@ -80,6 +79,23 @@ class NeuralNetwork:
                 layer.error_output(expected, self.loss_derivation)
             else:
                 next_layer = self.layers[self.size - i]
-                layer.error_hidden(next_layer.error)
+                layer.error_hidden(next_layer.error, next_layer.weight_matrix)
             layer.backward(self.learning_rate)
         return
+
+    def train(self, input_data: np.ndarray, expected: np.ndarray, epochs: int) -> None:
+        size = input_data.shape[0]
+
+        for epoch in range(epochs):
+            for i in range(size):
+                output = self.forward(input_data[i])
+                self.backward_propagation(expected[i])
+            
+            if (epoch + 1) % 100 == 0:
+                # Compute average loss over all samples
+                total_loss = 0.0
+                for j in range(size):
+                    pred = self.forward(input_data[j])
+                    total_loss += self.loss_function(expected[j], pred)
+                avg_loss = total_loss / size
+                print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss}")

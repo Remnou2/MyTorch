@@ -102,3 +102,22 @@ class NeuralNetwork:
             if (epoch + 1) % 500 == 0:
                 self.save_network()
         return
+    
+    def train_batch(self, input_data: np.ndarray, expected: np.ndarray, epochs: int) -> None:
+        size = input_data.shape[0]
+
+        for epoch in range(epochs):
+            #TODO: loop over batches and accumulate gradients.
+            # Then update weights after each batch.
+
+            if (epoch + 1) % 100 == 0:
+                # Compute average loss over all samples
+                total_loss = 0.0
+                for j in range(size):
+                    pred = self.forward(input_data[j])
+                    total_loss += self.loss_function(expected[j], pred)
+                avg_loss = total_loss / size
+                print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss}")
+            if (epoch + 1) % 500 == 0:
+                self.save_network()
+        return

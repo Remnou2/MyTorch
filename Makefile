@@ -5,20 +5,20 @@
 ## makes stuff
 ##
 
-ANALYSER	=	my_torch_analyzer
+ANALYZER	=	my_torch_analyzer
 GENERATOR	=	my_torch_generator
 
-ANALYSER_SRC := $(shell find analyzer -name '*.py')
+ANALYZER_SRC := $(shell find analyzer -name '*.py')
 GENERATOR_SRC := $(shell find generator -name '*.py')
 LIB_SRC := $(shell find my_torch -name '*.py')
 
-all: $(ANALYSER) $(GENERATOR)
+all: $(ANALYZER) $(GENERATOR)
 
-$(ANALYSER): $(LIB_SRC) $(ANALYSER_SRC)
+$(ANALYZER): $(LIB_SRC) $(ANALYZER_SRC)
 	python3 -m venv .venv
 	./.venv/bin/pip install -r requirements.txt
-	./.venv/bin/pyinstaller analyzer/main.py -F -n $(ANALYSER)
-	mv ./dist/$(ANALYSER) ./
+	./.venv/bin/pyinstaller analyzer/main.py -F -n $(ANALYZER)
+	mv ./dist/$(ANALYZER) ./
 
 
 $(GENERATOR): $(LIB_SRC) $(GENERATOR_SRC)
@@ -31,7 +31,7 @@ clean:
 	find . -type f -name '*.pyc' -delete
 
 fclean:	clean
-	$(RM) $(NAME) $(GENERATOR)
+	$(RM) $(ANALYZER) $(GENERATOR)
 	$(RM) -rf build dist .venv
 	$(RM) -f *.spec
 

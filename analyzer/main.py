@@ -1,7 +1,10 @@
 import sys
 import argparse
+import numpy as np
+from typing import Tuple
 from analyzer.core.logger import logger
 from my_torch.core.neural_network import NeuralNetwork
+from analyzer.core.convert_chess import load_chess_file
 
 
 def parse_args() -> argparse.Namespace:
@@ -44,7 +47,15 @@ def main() -> int:
     try:
         args: argparse.Namespace = parse_args()
         network: NeuralNetwork = NeuralNetwork.load_network(args.LOADFILE)
-        # network.forward()
+
+        # inputs: np.ndarray = np.array([])
+        # outputs: np.ndarray = np.array([])
+        inputs, outputs = load_chess_file(args.CHESSFILE)
+
+        # Xor train
+        # network.train(np.array([[0,0],[0,1],[1,0],[1,1]]), np.array([[0],[1],[1],[0]]), 10000)
+
+        network.train(inputs, outputs, 20)
     except Exception as e:
         logger.error("Error occurred:", e)
         return 84

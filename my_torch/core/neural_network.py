@@ -2,6 +2,7 @@ from typing import Callable, List
 import numpy as np
 import pickle
 from my_torch.core.layer import Layer
+from my_torch.utils import activation_functions, cost_functions, init_functions
 
 
 class NeuralNetworkError(Exception):
@@ -91,7 +92,7 @@ class NeuralNetwork:
                 output = self.forward(input_data[i])
                 self.backward_propagation(expected[i])
             
-            if (epoch + 1) % 100 == 0:
+            if (epoch + 1) % 2 == 0:
                 # Compute average loss over all samples
                 total_loss = 0.0
                 for j in range(size):

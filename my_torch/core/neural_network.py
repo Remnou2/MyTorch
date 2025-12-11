@@ -99,3 +99,6 @@ class NeuralNetwork:
                     total_loss += self.loss_function(expected[j], pred)
                 avg_loss = total_loss / size
                 print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss}")
+            if (epoch + 1) % 500 == 0:
+                self.save_network()
+        return

@@ -1,6 +1,7 @@
 from typing import Callable, List
 import numpy as np
 
+
 class Layer:
     def __init__(self, name: str, size_input: int, size_output: int):
         self.name: str = name
@@ -40,12 +41,22 @@ class Layer:
             self.output = self.z
         return self.output
 
-    def error_output(self, expected_output: np.ndarray, loss_derivation: Callable[[np.ndarray, np.ndarray], np.ndarray]) -> np.ndarray:
-        self.error = loss_derivation(expected_output, self.output) * self.derivative_func(self.z)
+    def error_output(
+        self,
+        expected_output: np.ndarray,
+        loss_derivation: Callable[[np.ndarray, np.ndarray], np.ndarray],
+    ) -> np.ndarray:
+        self.error = loss_derivation(
+            expected_output, self.output
+        ) * self.derivative_func(self.z)
         return self.error
 
-    def error_hidden(self, next_layer_error: np.ndarray, next_layer_weights: np.ndarray) -> np.ndarray:
-        self.error = np.dot(next_layer_weights.T, next_layer_error) * self.derivative_func(self.z)
+    def error_hidden(
+        self, next_layer_error: np.ndarray, next_layer_weights: np.ndarray
+    ) -> np.ndarray:
+        self.error = np.dot(
+            next_layer_weights.T, next_layer_error
+        ) * self.derivative_func(self.z)
         return self.error
 
     def gradient_weights(self) -> None:

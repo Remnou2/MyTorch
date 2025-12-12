@@ -14,18 +14,32 @@ LIB_SRC := $(shell find my_torch -name '*.py')
 
 all: $(ANALYZER) $(GENERATOR)
 
-$(ANALYZER): $(LIB_SRC) $(ANALYZER_SRC)
+$(ANALYZER):
+	@echo '#!/bin/bash' > $(ANALYZER)
+	@echo 'cd "$$(dirname "$$0")"' >> $(ANALYZER)
+	@echo 'PYTHONPATH="$$(pwd)" python3 analyzer/main.py "$$@"' >> $(ANALYZER)
+	@chmod +x $(ANALYZER)
+
+$(GENERATOR):
+	@echo '#!/bin/bash' > $(GENERATOR)
+	@echo 'cd "$$(dirname "$$0")"' >> $(GENERATOR)
+	@echo 'PYTHONPATH="$$(pwd)" python3 generator/main.py "$$@"' >> $(GENERATOR)
+	@chmod +x $(GENERATOR)
+
+standalone: $(ANALYZER)_s $(GENERATOR)_s
+
+$(ANALYZER)_s: $(LIB_SRC) $(ANALYZER_SRC)_s
 	python3 -m venv .venv
 	./.venv/bin/pip install -r requirements.txt
-	./.venv/bin/pyinstaller analyzer/main.py -F -n $(ANALYZER)
-	mv ./dist/$(ANALYZER) ./
+	./.venv/bin/pyinstaller analyzer/main.py -F -n $(ANALYZER)_s
+	mv ./dist/$(ANALYZER)_s ./
 
 
-$(GENERATOR): $(LIB_SRC) $(GENERATOR_SRC)
+$(GENERATOR)_s: $(LIB_SRC) $(GENERATOR_SRC)_s
 	python3 -m venv .venv
 	./.venv/bin/pip install -r requirements.txt
-	./.venv/bin/pyinstaller generator/main.py -F -n $(GENERATOR)
-	mv ./dist/$(GENERATOR) ./
+	./.venv/bin/pyinstaller generator/main.py -F -n $(GENERATOR)_s
+	mv ./dist/$(GENERATOR)_s ./
 
 clean:
 	find . -type f -name '*.pyc' -delete

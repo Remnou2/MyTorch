@@ -4,7 +4,7 @@ import numpy as np
 from typing import Tuple
 from analyzer.core.logger import logger
 from my_torch.core.neural_network import NeuralNetwork
-from analyzer.core.convert_chess import load_chess_file
+from analyzer.core.convert_chess import load_chess_file_13B
 
 
 def parse_args() -> argparse.Namespace:
@@ -50,7 +50,7 @@ def main() -> int:
 
         # inputs: np.ndarray = np.array([])
         # outputs: np.ndarray = np.array([])
-        inputs, outputs = load_chess_file(args.CHESSFILE)
+        inputs, outputs = load_chess_file_13B(args.CHESSFILE)
 
         # Xor train
         # network.train(np.array([[0,0],[0,1],[1,0],[1,1]]), np.array([[0],[1],[1],[0]]), 10000)

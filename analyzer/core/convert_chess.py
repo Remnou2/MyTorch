@@ -3,7 +3,54 @@ import numpy as np
 import argparse
 from typing import Dict, List, Tuple
 
-def load_chess_file(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
+def load_chess_file_13B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
+    ALL_PIECES: str = "prnbqkPRNBQK"
+    CHESS_SIZE: int = 8*8
+    NUMBER_BOARDS: int = 13
+
+    OUTPUTS: Dict[str, List[float]] = {
+        "Checkmate": [1, 0, 0],
+        "Check":     [0, 1, 0],
+        "Nothing":   [0, 0, 1],
+    }
+
+    inputs: List[np.ndarray] = []
+    outputs: List[np.ndarray] = []
+    with open(filepath, "r") as file:
+        for game in file:
+            words = game.split()
+
+            detected_state = "Nothing"
+            if "Checkmate" in words:
+                detected_state = "Checkmate"
+            elif "Check" in words:
+                detected_state = "Check"
+            outputs.append(OUTPUTS[detected_state])
+
+            index: int = 0
+            boards_pieces: List[List[float]] = [[0.0 for _ in range(CHESS_SIZE)] for _ in range(NUMBER_BOARDS)]
+            for piece in words[0]:
+                if piece == "/":
+                    continue
+                if piece in ALL_PIECES:
+                    boards_pieces[ALL_PIECES.index(piece)][index] = 1.0
+                    index += 1
+                else:
+                    for i in range(int(piece)): 
+                        boards_pieces[-1][index] = 1.0
+                        index += 1
+
+            for i in range(1, NUMBER_BOARDS):
+                boards_pieces[0].extend(boards_pieces[i])
+            boards: np.ndarray = np.array(boards_pieces[0])
+            inputs.append(boards)
+
+        inputs = np.array(inputs)
+        outputs = np.array(outputs)
+    return inputs, outputs
+
+
+def load_chess_file_2B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
     BLACK_PIECE: Dict[str, float] = {
         "p": 1/7,
         "r": 2/7,

@@ -10,21 +10,21 @@
         "layers": [
             {
                 "name": "layer1",
-                "input_size": 128,
-                "output_size": 64,
+                "input_size": 832,
+                "output_size": 256,
                 "activation_function": "softmax",
                 "activation_derivation": "softmax_derivation"
             },
             {
                 "name": "layer2",
-                "input_size": 64,
-                "output_size": 64,
+                "input_size": 256,
+                "output_size": 128,
                 "activation_function": "softmax",
                 "activation_derivation": "softmax_derivation"
             },
             {
                 "name": "layer3",
-                "input_size": 64,
+                "input_size": 128,
                 "output_size": 64,
                 "activation_function": "softmax",
                 "activation_derivation": "softmax_derivation"

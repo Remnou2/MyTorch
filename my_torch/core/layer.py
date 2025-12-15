@@ -33,7 +33,11 @@ class Layer:
     def forward(self, input_data: np.ndarray) -> np.ndarray:
         self.input = input_data
 
-        self.z = np.dot(self.weight_matrix, input_data) + self.bias_vector
+        if input_data.ndim == 1:
+            self.z = np.dot(self.weight_matrix, input_data) + self.bias_vector
+        else:
+            self.z = np.dot(input_data, self.weight_matrix.T) + self.bias_vector
+        
         if self.activation_func:
             self.output = self.activation_func(self.z)
         else:
@@ -41,22 +45,34 @@ class Layer:
         return self.output
 
     def error_output(self, expected_output: np.ndarray, loss_derivation: Callable[[np.ndarray, np.ndarray], np.ndarray]) -> np.ndarray:
-        self.error = loss_derivation(expected_output, self.output) * self.derivative_func(self.z)
+        self.error = loss_derivation(self.output, expected_output) * self.derivative_func(self.z)
         return self.error
 
     def error_hidden(self, next_layer_error: np.ndarray, next_layer_weights: np.ndarray) -> np.ndarray:
-        self.error = np.dot(next_layer_weights.T, next_layer_error) * self.derivative_func(self.z)
+        if next_layer_error.ndim == 1:
+            self.error = np.dot(next_layer_weights.T, next_layer_error) * self.derivative_func(self.z)
+        else:
+            self.error = np.dot(next_layer_error, next_layer_weights) * self.derivative_func(self.z)
         return self.error
 
     def gradient_weights(self) -> None:
         max_grad: float = 10.0
-        self.gradient_weight = np.clip(
-            np.outer(self.error, self.input), -max_grad, max_grad
-        )
+        if self.error.ndim == 1:
+            self.gradient_weight = np.clip(
+                np.outer(self.error, self.input), -max_grad, max_grad
+            )
+        else:
+            batch_size = self.error.shape[0]
+            self.gradient_weight = np.clip(
+                np.dot(self.error.T, self.input) / batch_size, -max_grad, max_grad
+            )
         return
 
     def gradient_biases(self) -> None:
-        self.gradient_bias = self.error
+        if self.error.ndim == 1:
+            self.gradient_bias = self.error
+        else:
+            self.gradient_bias = np.mean(self.error, axis=0)
         return
 
     def update_layer_weights(self, learning_rate: float) -> None:

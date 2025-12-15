@@ -73,7 +73,6 @@ class NeuralNetwork:
         return output
 
     def backward_propagation(self, expected: np.ndarray) -> None:
-        error = self.loss_derivation(self.layers[-1].output, expected)
         for i in range(self.size):
             layer = self.layers[self.size - 1 - i]
             if i == 0:
@@ -84,22 +83,35 @@ class NeuralNetwork:
             layer.backward(self.learning_rate)
         return
 
+    def backward_propagation_batch(self, loss: np.ndarray) -> None:
+        for i in range(self.size):
+            layer: Layer = self.layers[self.size - 1 - i]
+            if i == 0:
+                layer.error = loss
+            else:
+                next_layer: Layer = self.layers[self.size - i]
+                layer.error_hidden(next_layer.error, next_layer.weight_matrix)
+            layer.backward(self.learning_rate)
+
     def train(self, input_data: np.ndarray, expected: np.ndarray, epochs: int) -> None:
         size = input_data.shape[0]
 
         for epoch in range(epochs):
-            for i in range(size):
+            indices = np.random.permutation(size)
+            
+            for i in indices:
                 output = self.forward(input_data[i])
                 self.backward_propagation(expected[i])
             
             if (epoch + 1) % 2 == 0:
-                # Compute average loss over all samples
+                sample_size = min(1000, size)
+                sample_indices = np.random.choice(size, sample_size, replace=False)
                 total_loss = 0.0
-                for j in range(size):
+                for j in sample_indices:
                     pred = self.forward(input_data[j])
                     total_loss += self.loss_function(expected[j], pred)
-                avg_loss = total_loss / size
-                print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss}")
+                avg_loss = total_loss / sample_size
+                print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss:.6f}")
             if (epoch + 1) % 500 == 0:
                 self.save_network()
         return
@@ -108,17 +120,22 @@ class NeuralNetwork:
         size = input_data.shape[0]
 
         for epoch in range(epochs):
-            #TODO: loop over batches and accumulate gradients.
-            # Then update weights after each batch.
+            for i in range(0, size, self.batch_size):
+                subset = input_data[i : i + self.batch_size]
+                expected_subset = expected[i : i + self.batch_size]
+                output = self.forward(subset)
+                batch_loss = self.layers[self.size - 1].error_output(expected_subset, self.loss_derivation)
+                self.backward_propagation_batch(batch_loss)
 
-            if (epoch + 1) % 100 == 0:
-                # Compute average loss over all samples
+            if (epoch + 1) % 2 == 0:
+                sample_size = min(1000, size)
+                sample_indices = np.random.choice(size, sample_size, replace=False)
                 total_loss = 0.0
-                for j in range(size):
+                for j in sample_indices:
                     pred = self.forward(input_data[j])
                     total_loss += self.loss_function(expected[j], pred)
-                avg_loss = total_loss / size
-                print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss}")
-            if (epoch + 1) % 500 == 0:
+                avg_loss = total_loss / sample_size
+                print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss:.6f}")
+            if (epoch + 1) % 10 == 0:
                 self.save_network()
         return

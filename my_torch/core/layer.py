@@ -70,10 +70,11 @@ class Layer:
         return
 
     def gradient_biases(self) -> None:
+        max_grad: float = 10.0
         if self.error.ndim == 1:
-            self.gradient_bias = self.error
+            self.gradient_bias = np.clip(self.error, -max_grad, max_grad)
         else:
-            self.gradient_bias = np.mean(self.error, axis=0)
+            self.gradient_bias = np.clip(np.mean(self.error, axis=0), -max_grad, max_grad)
         return
 
     def update_layer_weights(self, learning_rate: float) -> None:

@@ -1,10 +1,10 @@
 {
     "neural_network": {
-        "learning_rate": 0.01,
+        "learning_rate": 0.03,
         "weight_initialization_function": "uniform_xavier_initialization",
         "bias_initialization_function": "bias_zeros",
         "gradient_clipping": 10,
-        "batch_size": 8,
+        "batch_size": 64,
         "loss_function": "cross_entropy",
         "loss_derivation": "cross_entropy_derivation",
         "layers": [

@@ -1,5 +1,3 @@
 python-chess
 pyinstaller
 numpy==2.3.3
-colorlog==6.9.0
-logger==1.4

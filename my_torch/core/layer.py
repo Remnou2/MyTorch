@@ -1,6 +1,7 @@
 from typing import Callable, List
 import numpy as np
 
+
 class Layer:
     def __init__(self, name: str, size_input: int, size_output: int):
         self.name: str = name

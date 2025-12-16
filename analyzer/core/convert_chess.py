@@ -3,16 +3,17 @@ import numpy as np
 import argparse
 from typing import Dict, List, Tuple
 
+OUTPUTS: Dict[str, List[float]] = {
+    "Checkmate": [1, 0, 0],
+    "Check": [0, 1, 0],
+    "Nothing": [0, 0, 1],
+}
+
+
 def load_chess_file_13B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
     ALL_PIECES: str = "prnbqkPRNBQK"
-    CHESS_SIZE: int = 8*8
+    CHESS_SIZE: int = 8 * 8
     NUMBER_BOARDS: int = 13
-
-    OUTPUTS: Dict[str, List[float]] = {
-        "Checkmate": [1, 0, 0],
-        "Check":     [0, 1, 0],
-        "Nothing":   [0, 0, 1],
-    }
 
     inputs: List[np.ndarray] = []
     outputs: List[np.ndarray] = []
@@ -20,15 +21,20 @@ def load_chess_file_13B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
         for game in file:
             words = game.split()
 
-            detected_state = "Nothing"
+            detected_state = None
             if "Checkmate" in words:
                 detected_state = "Checkmate"
             elif "Check" in words:
                 detected_state = "Check"
-            outputs.append(OUTPUTS[detected_state])
+            elif "Nothing" in words:
+                detected_state = "Nothing"
+            if detected_state is not None:
+                outputs.append(OUTPUTS[detected_state])
 
             index: int = 0
-            boards_pieces: List[List[float]] = [[0.0 for _ in range(CHESS_SIZE)] for _ in range(NUMBER_BOARDS)]
+            boards_pieces: List[List[float]] = [
+                [0.0 for _ in range(CHESS_SIZE)] for _ in range(NUMBER_BOARDS)
+            ]
             for piece in words[0]:
                 if piece == "/":
                     continue
@@ -36,7 +42,7 @@ def load_chess_file_13B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
                     boards_pieces[ALL_PIECES.index(piece)][index] = 1.0
                     index += 1
                 else:
-                    for i in range(int(piece)): 
+                    for i in range(int(piece)):
                         boards_pieces[-1][index] = 1.0
                         index += 1
 
@@ -52,26 +58,20 @@ def load_chess_file_13B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
 
 def load_chess_file_2B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
     BLACK_PIECE: Dict[str, float] = {
-        "p": 1/7,
-        "r": 2/7,
-        "n": 3/7,
-        "b": 4/7,
-        "q": 5/7,
-        "k": 6/7
+        "p": 1 / 7,
+        "r": 2 / 7,
+        "n": 3 / 7,
+        "b": 4 / 7,
+        "q": 5 / 7,
+        "k": 6 / 7,
     }
     WHITE_PIECE: Dict[str, float] = {
-        "P": 1/7,
-        "R": 2/7,
-        "N": 3/7,
-        "B": 4/7,
-        "Q": 5/7,
-        "K": 6/7
-    }
-
-    OUTPUTS: Dict[str, List[float]] = {
-        "Checkmate": [1, 0, 0],
-        "Check":     [0, 1, 0],
-        "Nothing":   [0, 0, 1],
+        "P": 1 / 7,
+        "R": 2 / 7,
+        "N": 3 / 7,
+        "B": 4 / 7,
+        "Q": 5 / 7,
+        "K": 6 / 7,
     }
 
     inputs: List[np.ndarray] = []
@@ -82,25 +82,28 @@ def load_chess_file_2B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
             white_board: List = []
             words = game.split()
 
-            detected_state = "Nothing"
+            detected_state = None
             if "Checkmate" in words:
                 detected_state = "Checkmate"
             elif "Check" in words:
                 detected_state = "Check"
-            outputs.append(OUTPUTS[detected_state])
+            elif "Nothing" in words:
+                detected_state = "Nothing"
+            if detected_state is not None:
+                outputs.append(OUTPUTS[detected_state])
 
             board_str: List[str] = words[0].split("/")
             for line in board_str:
                 for piece in line:
                     if piece in WHITE_PIECE.keys():
                         white_board.append(WHITE_PIECE[piece])
-                        black_board.append(7/7)
+                        black_board.append(7 / 7)
                     elif piece in BLACK_PIECE.keys():
                         black_board.append(BLACK_PIECE[piece])
-                        white_board.append(7/7)
+                        white_board.append(7 / 7)
                     else:
-                        white_board.extend([7/7] * int(piece))
-                        black_board.extend([7/7] * int(piece))
+                        white_board.extend([7 / 7] * int(piece))
+                        black_board.extend([7 / 7] * int(piece))
             black_board.extend(white_board)
             boards: np.ndarray = np.array(black_board)
             inputs.append(boards)

@@ -1,6 +1,8 @@
 {
     "neural_network": {
-        "learning_rate": 0.03,
+        "learning_rate": 0.08,
+        "lr_decay_type": "inverse_time",
+        "lr_decay_rate": 0.005,
         "weight_initialization_function": "uniform_xavier_initialization",
         "bias_initialization_function": "bias_zeros",
         "gradient_clipping": 10,

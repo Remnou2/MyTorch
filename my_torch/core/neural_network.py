@@ -13,6 +13,9 @@ class NeuralNetwork:
     def __init__(
         self,
         learning_rate: float,
+        lr_decay_type: str,
+        lr_decay_rate: float,
+        lr_step_size: int,
         batch_size: int,
         gradient_clipping: float,
         loss_func: Callable[[np.ndarray, np.ndarray], float],
@@ -22,6 +25,13 @@ class NeuralNetwork:
         self.layers: List[Layer] = []
 
         self.learning_rate: float = learning_rate
+        self.initial_lr: float = learning_rate 
+
+        self.lr_decay_type: str = lr_decay_type
+        self.lr_decay_rate: float = lr_decay_rate
+        self.lr_step_size: int = lr_step_size
+        self.min_learning_rate: float = 1e-6
+
         self.batch_size: int = batch_size
         self.gradient_clipping: float = gradient_clipping
 
@@ -114,9 +124,18 @@ class NeuralNetwork:
                 print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss:.6f}")
             if (epoch + 1) % 500 == 0:
                 self.save_network()
+            self.update_learning_rate(epoch)
         return
-    
-    def train_batch(self, input_data: np.ndarray, expected: np.ndarray, epochs: int) -> None:
+
+    def accuracy(self, test_inputs, test_outputs) -> None:
+        correct = 0
+        for i in range(len(test_inputs)):
+            pred = self.forward(test_inputs[i])
+            if np.argmax(pred) == np.argmax(test_outputs[i]):
+                correct += 1
+        print(f"Test accuracy (unseen dataset): {100*correct/len(test_inputs):.1f}%")
+
+    def train_batch(self, input_data: np.ndarray, expected: np.ndarray, epochs: int, test_inputs, test_outputs) -> None:
         size = input_data.shape[0]
 
         for epoch in range(epochs):
@@ -127,15 +146,34 @@ class NeuralNetwork:
                 batch_loss = self.layers[self.size - 1].error_output(expected_subset, self.loss_derivation)
                 self.backward_propagation_batch(batch_loss)
 
-            if (epoch + 1) % 2 == 0:
-                sample_size = min(1000, size)
-                sample_indices = np.random.choice(size, sample_size, replace=False)
-                total_loss = 0.0
-                for j in sample_indices:
-                    pred = self.forward(input_data[j])
-                    total_loss += self.loss_function(expected[j], pred)
-                avg_loss = total_loss / sample_size
-                print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss:.6f}")
-            if (epoch + 1) % 10 == 0:
-                self.save_network()
+            # if (epoch + 1) % 2 == 0:
+            #     sample_size = min(1000, size)
+            #     sample_indices = np.random.choice(size, sample_size, replace=False)
+            #     total_loss = 0.0
+            #     for j in sample_indices:
+            #         pred = self.forward(input_data[j])
+            #         total_loss += self.loss_function(expected[j], pred)
+            #     avg_loss = total_loss / sample_size
+            #     print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss:.6f}")
+
+            self.update_learning_rate(epoch)
+
+            # if (epoch + 1) % 10 == 0:
+            #     print(f"Epoch {epoch + 1}/100 completed.")
+            #     self.save_network(f"training_checkpoint{epoch + 1}.nn")
+            #     self.accuracy(test_inputs, test_outputs)
         return
+
+    def update_learning_rate(self, epoch: int) -> None:
+        if self.lr_decay_type == "step":
+            steps: int = epoch // self.lr_step_size
+            self.learning_rate: float = self.initial_lr * (self.lr_decay_rate ** steps)
+        elif self.lr_decay_type == "exponential":
+            self.learning_rate: float = self.initial_lr * np.exp(-self.lr_decay_rate * epoch)
+        elif self.lr_decay_type == "inverse_time":
+            self.learning_rate: float = self.initial_lr / (1.0 + self.lr_decay_rate * epoch)
+
+        self.learning_rate: float = max(self.learning_rate, self.min_learning_rate)
+
+        if (epoch + 1) % 5 == 0:
+            print(f"Learning rate updated: {self.learning_rate:6f}")

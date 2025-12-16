@@ -3,8 +3,7 @@ import numpy as np
 
 
 class Layer:
-    def __init__(self, name: str, size_input: int, size_output: int):
-        self.name: str = name
+    def __init__(self, size_input: int, size_output: int):
         self.size_input: int = size_input
         self.size_output: int = size_output
         self.weight_matrix: np.ndarray = np.array([])
@@ -38,22 +37,34 @@ class Layer:
             self.z = np.dot(self.weight_matrix, input_data) + self.bias_vector
         else:
             self.z = np.dot(input_data, self.weight_matrix.T) + self.bias_vector
-        
+
         if self.activation_func:
             self.output = self.activation_func(self.z)
         else:
             self.output = self.z
         return self.output
 
-    def error_output(self, expected_output: np.ndarray, loss_derivation: Callable[[np.ndarray, np.ndarray], np.ndarray]) -> np.ndarray:
-        self.error = loss_derivation(self.output, expected_output) * self.derivative_func(self.z)
+    def error_output(
+        self,
+        expected_output: np.ndarray,
+        loss_derivation: Callable[[np.ndarray, np.ndarray], np.ndarray],
+    ) -> np.ndarray:
+        self.error = loss_derivation(
+            self.output, expected_output
+        ) * self.derivative_func(self.z)
         return self.error
 
-    def error_hidden(self, next_layer_error: np.ndarray, next_layer_weights: np.ndarray) -> np.ndarray:
+    def error_hidden(
+        self, next_layer_error: np.ndarray, next_layer_weights: np.ndarray
+    ) -> np.ndarray:
         if next_layer_error.ndim == 1:
-            self.error = np.dot(next_layer_weights.T, next_layer_error) * self.derivative_func(self.z)
+            self.error = np.dot(
+                next_layer_weights.T, next_layer_error
+            ) * self.derivative_func(self.z)
         else:
-            self.error = np.dot(next_layer_error, next_layer_weights) * self.derivative_func(self.z)
+            self.error = np.dot(
+                next_layer_error, next_layer_weights
+            ) * self.derivative_func(self.z)
         return self.error
 
     def gradient_weights(self) -> None:
@@ -74,7 +85,9 @@ class Layer:
         if self.error.ndim == 1:
             self.gradient_bias = np.clip(self.error, -max_grad, max_grad)
         else:
-            self.gradient_bias = np.clip(np.mean(self.error, axis=0), -max_grad, max_grad)
+            self.gradient_bias = np.clip(
+                np.mean(self.error, axis=0), -max_grad, max_grad
+            )
         return
 
     def update_layer_weights(self, learning_rate: float) -> None:

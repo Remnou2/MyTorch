@@ -1,4 +1,4 @@
-from typing import Callable, List
+from typing import Callable, List, Tuple
 import numpy as np
 import pickle
 from my_torch.core.layer import Layer
@@ -30,35 +30,61 @@ class NeuralNetwork:
             loss_deriv
         )
 
-    def add_layer(self, size_input: int, size_output: int, name: str) -> None:
-        if self.layers:
-            last_layer = self.layers[-1]
-            if last_layer.size_output != size_input:
-                raise NeuralNetworkError("Error: Layer size mismatch.")
-        self.layers.append(Layer(name, size_input, size_output))
-        self.size += 1
-
-    def fill_layer(
-        self,
-        name: str,
-        activation_func: Callable[[np.ndarray], np.ndarray],
-        derivation_func: Callable[[np.ndarray], np.ndarray],
-        weight_func: Callable[[int, int], np.ndarray],
-        bias_func: Callable[[int], np.ndarray],
-    ) -> None:
-        layer = None
-        for l in self.layers:
-            if l.name == name:
-                layer = l
-                break
-        if layer is None:
-            raise NeuralNetworkError(f"Error: Invalid layer name: {name}.")
-        layer.fill(activation_func, derivation_func, weight_func, bias_func)
+    def __repr__(self) -> str:
+        lines = ["NeuralNetwork("]
+        lines.append(f"  learning_rate={self.learning_rate},")
+        lines.append(f"  batch_size={self.batch_size},")
+        lines.append(f"  gradient_clipping={self.gradient_clipping},")
+        lines.append(f"  layers={self.size},")
+        lines.append("  architecture=[")
+        for i, layer in enumerate(self.layers):
+            layer_type = (
+                "input" if i == 0 else "hidden" if i < self.size - 1 else "output"
+            )
+            lines.append(
+                f"    Layer {i} ({layer_type}): {layer.size_input} -> {layer.size_output}"
+            )
+        lines.append("  ]")
+        lines.append(")")
+        return "\n".join(lines)
 
     def save_network(self, filename="model.pkl") -> None:
         network = {"network": self}
         with open(filename, "wb") as f:
             pickle.dump(network, f)
+
+    def add_input(
+        self,
+        size_input: int,
+        size_neurons: int,
+        activation_func: Callable[[np.ndarray], np.ndarray],
+        derivation_func: Callable[[np.ndarray], np.ndarray],
+        weight_func: Callable[[int, int], np.ndarray],
+        bias_func: Callable[[int], np.ndarray],
+    ) -> None:
+        if self.layers:
+            raise NeuralNetworkError("Error: multiple inputs layers.")
+        layer = Layer(size_input, size_neurons)
+        layer.fill(activation_func, derivation_func, weight_func, bias_func)
+        self.layers.append(layer)
+        self.size += 1
+
+    def add_layer(
+        self,
+        size: int,
+        activation_func: Callable[[np.ndarray], np.ndarray],
+        derivation_func: Callable[[np.ndarray], np.ndarray],
+        weight_func: Callable[[int, int], np.ndarray],
+        bias_func: Callable[[int], np.ndarray],
+    ) -> None:
+        if self.layers:
+            last_layer = self.layers[-1]
+            layer = Layer(last_layer.size_output, size)
+            layer.fill(activation_func, derivation_func, weight_func, bias_func)
+            self.layers.append(layer)
+            self.size += 1
+        else:
+            raise NeuralNetworkError("Error: no previous layer.")
 
     @staticmethod
     def load_network(filename="model.pkl") -> "NeuralNetwork":
@@ -93,16 +119,17 @@ class NeuralNetwork:
                 layer.error_hidden(next_layer.error, next_layer.weight_matrix)
             layer.backward(self.learning_rate)
 
-    def train(self, input_data: np.ndarray, expected: np.ndarray, epochs: int) -> None:
+    def train(self, input_data: np.ndarray, expected: np.ndarray, epochs: int) -> float:
         size = input_data.shape[0]
+        avg_loss = 0.0
 
         for epoch in range(epochs):
             indices = np.random.permutation(size)
-            
+
             for i in indices:
                 output = self.forward(input_data[i])
                 self.backward_propagation(expected[i])
-            
+
             if (epoch + 1) % 2 == 0:
                 sample_size = min(1000, size)
                 sample_indices = np.random.choice(size, sample_size, replace=False)
@@ -114,17 +141,22 @@ class NeuralNetwork:
                 print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss:.6f}")
             if (epoch + 1) % 500 == 0:
                 self.save_network()
-        return
-    
-    def train_batch(self, input_data: np.ndarray, expected: np.ndarray, epochs: int) -> None:
+        return avg_loss
+
+    def train_batch(
+        self, input_data: np.ndarray, expected: np.ndarray, epochs: int
+    ) -> float:
         size = input_data.shape[0]
+        avg_loss = 0.0
 
         for epoch in range(epochs):
             for i in range(0, size, self.batch_size):
                 subset = input_data[i : i + self.batch_size]
                 expected_subset = expected[i : i + self.batch_size]
                 output = self.forward(subset)
-                batch_loss = self.layers[self.size - 1].error_output(expected_subset, self.loss_derivation)
+                batch_loss = self.layers[self.size - 1].error_output(
+                    expected_subset, self.loss_derivation
+                )
                 self.backward_propagation_batch(batch_loss)
 
             if (epoch + 1) % 2 == 0:
@@ -138,4 +170,4 @@ class NeuralNetwork:
                 print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss:.6f}")
             if (epoch + 1) % 10 == 0:
                 self.save_network()
-        return
+        return avg_loss

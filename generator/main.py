@@ -1,44 +1,94 @@
 import sys
 import numpy as np
 import argparse
+import json
+from typing import Dict, Any
 
 from generator.core.logger import logger
 from generator.core.load_config import load_config
+from generator.core.genetics import GeneticManager
 from my_torch.core.neural_network import NeuralNetworkError
 from my_torch.core.neural_network import NeuralNetwork
-from my_torch.utils.activation_functions import sigmoid, sigmoid_derivation
-from my_torch.utils.init_functions import uniform_xavier_initialization, bias_zeros
-from my_torch.utils.cost_functions import mse, mse_derivation
+from my_torch.utils.activation_functions import *  # noqa: F403
+from my_torch.utils.init_functions import *  # noqa: F403
+from my_torch.utils.cost_functions import *  # noqa: F403
+from analyzer.core.convert_chess import load_chess_file_13B
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="./my_torch_generator",
-        usage="./my_torch_generator config_file_1 nb_1 [config_file_2 nb_2...]",
+        usage="./my_torch_generator [--genetics base_config nb_generations] OR [config_file_1 nb_1 ...]",
         add_help=True,
+    )
+    parser.add_argument(
+        "--genetics",
+        action="store_true",
+        help="Enable genetics generation of hyperparameters",
     )
     parser.add_argument(
         "configs",
         nargs="+",
         metavar="config_file nb",
-        help="Configuration file and number of networks to generate in pairs.",
+        help="Configuration file and number (or nb_generations if --genetics is used).",
     )
 
     args = parser.parse_args()
-    if len(args.configs) % 2 != 0:
-        logger.error("Arguments must be in pairs: config_file nb [config_file nb...]")
+
+    if args.genetics:
+        if len(args.configs) != 2:
+            logger.error(
+                "Genetics mode requires exactly 2 arguments: base_config nb_generations"
+            )
+            sys.exit(84)
+    else:
+        if len(args.configs) % 2 != 0:
+            logger.error(
+                "Arguments must be in pairs: config_file nb [config_file nb...]"
+            )
+            sys.exit(84)
+
     return args
+
+
+def load_genetics_config(config_file: str, nb_generations: int) -> None:
+    genetic_manager = GeneticManager(max_generations=nb_generations)
+
+    generation = genetic_manager.create_new_generation()
+    input, output = load_chess_file_13B("./dataset/10kdata.txt")
+
+    for i in range(0, genetic_manager.max_generations):
+        print("\n")
+        for i in generation:
+            print(generation)
+
+        genetic_manager.run_generation(generation, input, output)
+        generation = genetic_manager.evolute_new_generation()
+        logger.info(
+            "Best network:"
+            f"lr={generation[0].learning_rate:.4f}, "
+            f"batch_size={generation[0].batch_size}, "
+            f"gradient_clipping={generation[0].gradient_clipping}"
+        )
+
+    generation[0].save_network("genetics_network_1.nn")
 
 
 def main() -> int:
     try:
         args: argparse.Namespace = parse_args()
-        load_config(args.configs)
+
+        if args.genetics:
+            config_file = args.configs[0]
+            nb_generations = int(args.configs[1])
+            logger.info(
+                f"Running genetics mode: {nb_generations} generations from {config_file}"
+            )
+            load_genetics_config(config_file, nb_generations)
+        else:
+            load_config(args.configs)
 
     except NeuralNetworkError as e:
-        logger.error("Error occurred: %s", e)
-        return 84
-    except Exception as e:
         logger.error("Error occurred: %s", e)
         return 84
     return 0

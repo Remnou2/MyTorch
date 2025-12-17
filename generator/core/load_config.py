@@ -14,16 +14,17 @@ def load_config(args: List):
         with open(args[config_nb], "r") as f:
             data: Dict[str, Any] = json.load(f)
         for file_nb in range(int(args[config_nb + 1])):
-            nn_data = data["neural_network"]
+            nn_data: Dict[str, Any] = data["neural_network"]
             loss_func = globals()[nn_data["loss_function"]]
             loss_deriv = globals()[nn_data[f"{nn_data['loss_function']}_derivation"]]
-            gradient_clip: float = float(nn_data["gradient_clipping"])
-            input_size: int = int(nn_data["input_size"])
 
             nn = NeuralNetwork(
                 nn_data["learning_rate"],
+                nn_data["lr_decay_type"],
+                nn_data["lr_decay_rate"],
+                nn_data.get("lr_step_size", 20),
                 nn_data["batch_size"],
-                gradient_clip,
+                nn_data["gradient_clipping"],
                 loss_func,
                 loss_deriv,
             )

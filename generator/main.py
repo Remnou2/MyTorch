@@ -54,23 +54,43 @@ def parse_args() -> argparse.Namespace:
 def load_genetics_config(config_file: str, nb_generations: int) -> None:
     genetic_manager = GeneticManager(max_generations=nb_generations)
 
-    generation = genetic_manager.create_new_generation()
-    input, output = load_chess_file_13B("./dataset/10kdata.txt")
+    logger.info("="*60)
+    logger.info("GENETIC ALGORITHM TRAINING")
+    logger.info(f"Generations: {nb_generations}")
+    logger.info(f"Population size: {genetic_manager.n_childs}")
+    logger.info("="*60)
 
-    for i in range(0, genetic_manager.max_generations):
-        print("\n")
-        for i in generation:
-            print(generation)
+    generation = genetic_manager.create_new_generation()
+    logger.info("Loading dataset...")
+    input, output = load_chess_file_13B("./dataset/10kdata.txt")
+    logger.info(f"Dataset loaded: {len(input)} samples")
+
+    for gen_idx in range(0, genetic_manager.max_generations):
+        logger.info("\n" + "="*60)
+        logger.info(f"GENERATION {gen_idx + 1}/{genetic_manager.max_generations}")
+        logger.info("="*60)
 
         genetic_manager.run_generation(generation, input, output)
         generation = genetic_manager.evolute_new_generation()
+        
+        logger.info("\n" + "-"*60)
+        logger.info("GENERATION SUMMARY:")
         logger.info(
-            "Best network:"
+            f"Best network: "
             f"lr={generation[0].learning_rate:.4f}, "
             f"batch_size={generation[0].batch_size}, "
-            f"gradient_clipping={generation[0].gradient_clipping}"
+            f"gradient_clipping={generation[0].gradient_clipping:.2f}"
         )
+        logger.info(f"Best loss: {genetic_manager.past_generation_losses[0]:.6f}")
+        logger.info(f"Worst loss: {genetic_manager.past_generation_losses[-1]:.6f}")
+        avg_loss = sum(genetic_manager.past_generation_losses) / len(genetic_manager.past_generation_losses)
+        logger.info(f"Average loss: {avg_loss:.6f}")
+        logger.info("-"*60)
 
+    logger.info("\n" + "="*60)
+    logger.info("TRAINING COMPLETE!")
+    logger.info(f"Saving best network to: genetics_network_1.nn")
+    logger.info("="*60)
     generation[0].save_network("genetics_network_1.nn")
 
 

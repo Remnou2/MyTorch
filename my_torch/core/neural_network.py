@@ -13,6 +13,9 @@ class NeuralNetwork:
     def __init__(
         self,
         learning_rate: float,
+        lr_decay_type: str,
+        lr_decay_rate: float,
+        lr_step_size: int,
         batch_size: int,
         gradient_clipping: float,
         loss_func: Callable[[np.ndarray, np.ndarray], float],
@@ -22,6 +25,13 @@ class NeuralNetwork:
         self.layers: List[Layer] = []
 
         self.learning_rate: float = learning_rate
+        self.initial_lr: float = learning_rate 
+
+        self.lr_decay_type: str = lr_decay_type
+        self.lr_decay_rate: float = lr_decay_rate
+        self.lr_step_size: int = lr_step_size
+        self.min_learning_rate: float = 1e-6
+
         self.batch_size: int = batch_size
         self.gradient_clipping: float = gradient_clipping
 
@@ -119,6 +129,34 @@ class NeuralNetwork:
                 layer.error_hidden(next_layer.error, next_layer.weight_matrix)
             layer.backward(self.learning_rate)
 
+    def early_stop(self, current_loss: float, patience: int = 2) -> bool:
+        if not hasattr(self, 'last_losses'):
+            self.last_losses = []
+        self.last_losses.append(current_loss)
+        
+        if len(self.last_losses) < patience + 1:
+            return False
+        
+        recent = self.last_losses[-(patience + 1):]
+        for i in range(1, len(recent)):
+            if recent[i] < recent[i - 1]:
+                return False
+        
+        return True
+
+    def update_learning_rate(self, epoch: int) -> None:
+        if self.lr_decay_type == "step":
+            steps: int = epoch // self.lr_step_size
+            self.learning_rate: float = self.initial_lr * (self.lr_decay_rate ** steps)
+        elif self.lr_decay_type == "exponential":
+            self.learning_rate: float = self.initial_lr * np.exp(-self.lr_decay_rate * epoch)
+        elif self.lr_decay_type == "inverse_time":
+            self.learning_rate: float = self.initial_lr / (1.0 + self.lr_decay_rate * epoch)
+
+        self.learning_rate: float = max(self.learning_rate, self.min_learning_rate)
+
+        if (epoch + 1) % 5 == 0:
+            print(f"Learning rate updated: {self.learning_rate:6f}")
     def train(self, input_data: np.ndarray, expected: np.ndarray, epochs: int) -> float:
         size = input_data.shape[0]
         avg_loss = 0.0
@@ -143,31 +181,33 @@ class NeuralNetwork:
                 self.save_network()
         return avg_loss
 
-    def train_batch(
-        self, input_data: np.ndarray, expected: np.ndarray, epochs: int
-    ) -> float:
+    def train_batch(self, input_data: np.ndarray, expected: np.ndarray, epochs: int, test_inputs, test_outputs) -> float:
         size = input_data.shape[0]
-        avg_loss = 0.0
 
         for epoch in range(epochs):
+            indices = np.random.permutation(size)
+            shuffled_inputs = input_data[indices]
+            shuffled_outputs = expected[indices]
+            
+            epoch_loss: float = 0.0
+            num_batches = 0
+            
             for i in range(0, size, self.batch_size):
-                subset = input_data[i : i + self.batch_size]
-                expected_subset = expected[i : i + self.batch_size]
+                subset = shuffled_inputs[i : i + self.batch_size]
+                expected_subset = shuffled_outputs[i : i + self.batch_size]
                 output = self.forward(subset)
-                batch_loss = self.layers[self.size - 1].error_output(
-                    expected_subset, self.loss_derivation
-                )
+                batch_loss = self.layers[self.size - 1].error_output(expected_subset, self.loss_derivation)
                 self.backward_propagation_batch(batch_loss)
+                epoch_loss += np.mean(np.abs(batch_loss))
+                num_batches += 1
 
+            self.update_learning_rate(epoch)
             if (epoch + 1) % 2 == 0:
-                sample_size = min(1000, size)
-                sample_indices = np.random.choice(size, sample_size, replace=False)
-                total_loss = 0.0
-                for j in sample_indices:
-                    pred = self.forward(input_data[j])
-                    total_loss += self.loss_function(expected[j], pred)
-                avg_loss = total_loss / sample_size
+                avg_loss = epoch_loss / num_batches
                 print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss:.6f}")
+                if (self.early_stop(avg_loss)):
+                    print("Early stopping triggered.")
+                    break
             if (epoch + 1) % 10 == 0:
                 self.save_network()
         return avg_loss

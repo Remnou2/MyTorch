@@ -9,6 +9,7 @@ from my_torch.core.neural_network import NeuralNetwork
 from my_torch.utils.cost_functions import cross_entropy, cross_entropy_derivation
 from my_torch.utils.activation_functions import leaky_relu, leaky_relu_derivation
 from my_torch.utils.init_functions import uniform_xavier_initialization, bias_zeros
+from generator.core.logger import logger
 
 type Generation = list[NeuralNetwork]
 
@@ -48,9 +49,9 @@ class GeneticManager:
         parent = self.past_generation[
             np.random.randint(parent_range[0], parent_range[1])
         ]
-        return float(
-            np.random.uniform(parent.learning_rate - 0.01, parent.learning_rate + 0.01)
-        )
+        min_lr = max(self.learning_range[0], parent.learning_rate - 0.01)
+        max_lr = min(self.learning_range[1], parent.learning_rate + 0.01)
+        return float(np.random.uniform(min_lr, max_lr))
 
     def generate_batch_size(self, parent_range: Tuple[int, int] | None) -> int:
         if parent_range is None:
@@ -58,15 +59,19 @@ class GeneticManager:
         parent = self.past_generation[
             np.random.randint(parent_range[0], parent_range[1])
         ]
-        return int(np.random.randint(parent.batch_size - 1, parent.batch_size + 1))
+        min_batch = max(self.batch_range[0], parent.batch_size - 1)
+        max_batch = min(self.batch_range[1], parent.batch_size + 1)
+        return int(np.random.randint(min_batch, max_batch + 1))
 
     def generate_layers(self, parent_range: Tuple[int, int] | None) -> int:
         if parent_range is None:
-            return int(np.random.randint(self.layer_range[0], self.layer_range[1]))
+            return int(np.random.randint(self.layer_range[0], self.layer_range[1] + 1))
         parent = self.past_generation[
             np.random.randint(parent_range[0], parent_range[1])
         ]
-        return int(np.random.randint(len(parent.layers) - 1, len(parent.layers) + 1))
+        min_layers = max(self.layer_range[0], len(parent.layers) - 1)
+        max_layers = min(self.layer_range[1], len(parent.layers) + 1)
+        return int(np.random.randint(min_layers, max_layers + 1))
 
     def generate_layers_size(
         self, layer_idx: int, parent_range: Tuple[int, int] | None
@@ -178,7 +183,7 @@ class GeneticManager:
             )
             self.create_layers(new, (0, int(self.n_childs / 2)))
             new_generation.append(new)
-        for i in range(0, int(self.n_childs / 2) - 1):
+        for i in range(0, int(self.n_childs / 2)):
             new = NeuralNetwork(
                 self.generate_learning_rate((0, int(self.n_childs / 2))),
                 self.generate_batch_size((0, int(self.n_childs / 2))),
@@ -193,10 +198,23 @@ class GeneticManager:
     def run_generation(self, gen: Generation, input_data, expected_data):
         self.past_generation = gen
         self.past_generation_losses = []
-        for nn in gen:
+        
+        logger.info(f"Training {len(gen)} networks in population...")
+        
+        for idx, nn in enumerate(gen):
+            logger.info(f"\n  Network {idx + 1}/{len(gen)}:")
+            logger.info(f"    - Learning rate: {nn.learning_rate:.4f}")
+            logger.info(f"    - Batch size: {nn.batch_size}")
+            logger.info(f"    - Layers: {len(nn.layers)}")
+            logger.info(f"    - Architecture: {' -> '.join([str(layer.size_output) for layer in nn.layers])}")
+            logger.info(f"    Training...")
+            
             loss = nn.train_batch(input_data, expected_data, 2)
-            print("loss:", loss)
             self.past_generation_losses.append(loss)
+            
+            logger.info(f"    Final loss: {loss:.6f}")
+        
+        # Sort by loss (best first)
         self.past_generation = [
             nn
             for _, nn in sorted(
@@ -204,3 +222,8 @@ class GeneticManager:
                 key=lambda x: x[0],
             )
         ]
+        self.past_generation_losses.sort()
+        
+        logger.info("\n  Ranking networks by performance...")
+        for idx, loss in enumerate(self.past_generation_losses):
+            logger.info(f"    #{idx + 1}: loss = {loss:.6f}")

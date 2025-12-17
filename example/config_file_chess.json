@@ -7,6 +7,10 @@
     "batch_size": 64,
     "loss_function": "cross_entropy",
     "input_size": 832,
+    "learning_rate": 0.08,
+    "lr_decay_type": "inverse_time",
+    "lr_decay_rate": 0.005,
+
     "layers": [
       {
         "size": 256,

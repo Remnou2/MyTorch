@@ -1,6 +1,6 @@
 {
     "neural_network": {
-        "learning_rate": 0.08,
+        "learning_rate": 0.15,
         "lr_decay_type": "inverse_time",
         "lr_decay_rate": 0.005,
         "weight_initialization_function": "uniform_xavier_initialization",
@@ -13,26 +13,34 @@
             {
                 "name": "layer1",
                 "input_size": 832,
-                "output_size": 256,
+                "output_size": 512,
                 "activation_function": "leaky_relu",
                 "activation_derivation": "leaky_relu_derivation"
             },
             {
                 "name": "layer2",
+                "input_size": 512,
+                "output_size": 256,
+                "activation_function": "leaky_relu",
+                "activation_derivation": "leaky_relu_derivation"
+ 
+            },
+            {
+                "name": "layer3",
                 "input_size": 256,
                 "output_size": 128,
                 "activation_function": "leaky_relu",
                 "activation_derivation": "leaky_relu_derivation"
             },
             {
-                "name": "layer3",
+                "name": "layer4",
                 "input_size": 128,
                 "output_size": 64,
                 "activation_function": "leaky_relu",
                 "activation_derivation": "leaky_relu_derivation"
             },
             {
-                "name": "layer4",
+                "name": "layer5",
                 "input_size": 64,
                 "output_size": 3,
                 "activation_function": "softmax",

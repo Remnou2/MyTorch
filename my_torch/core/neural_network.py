@@ -20,6 +20,7 @@ class NeuralNetwork:
         gradient_clipping: float,
         loss_func: Callable[[np.ndarray, np.ndarray], float],
         loss_deriv: Callable[[np.ndarray, np.ndarray], np.ndarray],
+        
     ):
         self.size: int = 0
         self.layers: List[Layer] = []
@@ -39,6 +40,7 @@ class NeuralNetwork:
         self.loss_derivation: Callable[[np.ndarray, np.ndarray], np.ndarray] = (
             loss_deriv
         )
+        self.last_losses: List[float] = []
 
     def add_layer(self, size_input: int, size_output: int, name: str) -> None:
         if self.layers:
@@ -135,34 +137,51 @@ class NeuralNetwork:
                 correct += 1
         print(f"Test accuracy (unseen dataset): {100*correct/len(test_inputs):.1f}%")
 
-    def train_batch(self, input_data: np.ndarray, expected: np.ndarray, epochs: int, test_inputs, test_outputs) -> None:
+    def train_batch(self, input_data: np.ndarray, expected: np.ndarray, epochs: int, test_inputs, test_outputs) -> float:
         size = input_data.shape[0]
 
         for epoch in range(epochs):
+            indices = np.random.permutation(size)
+            shuffled_inputs = input_data[indices]
+            shuffled_outputs = expected[indices]
+            
+            epoch_loss: float = 0.0
+            num_batches = 0
+            
             for i in range(0, size, self.batch_size):
-                subset = input_data[i : i + self.batch_size]
-                expected_subset = expected[i : i + self.batch_size]
+                subset = shuffled_inputs[i : i + self.batch_size]
+                expected_subset = shuffled_outputs[i : i + self.batch_size]
                 output = self.forward(subset)
                 batch_loss = self.layers[self.size - 1].error_output(expected_subset, self.loss_derivation)
                 self.backward_propagation_batch(batch_loss)
-
-            # if (epoch + 1) % 2 == 0:
-            #     sample_size = min(1000, size)
-            #     sample_indices = np.random.choice(size, sample_size, replace=False)
-            #     total_loss = 0.0
-            #     for j in sample_indices:
-            #         pred = self.forward(input_data[j])
-            #         total_loss += self.loss_function(expected[j], pred)
-            #     avg_loss = total_loss / sample_size
-            #     print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss:.6f}")
+                epoch_loss += np.mean(np.abs(batch_loss))
+                num_batches += 1
 
             self.update_learning_rate(epoch)
+            if (epoch + 1) % 2 == 0:
+                avg_loss = epoch_loss / num_batches
+                print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss:.6f}")
+                if (self.early_stop(avg_loss)):
+                    print("Early stopping triggered.")
+                    break
+            if (epoch + 1) % 10 == 0:
+                self.save_network()
+        return avg_loss
 
-            # if (epoch + 1) % 10 == 0:
-            #     print(f"Epoch {epoch + 1}/100 completed.")
-            #     self.save_network(f"training_checkpoint{epoch + 1}.nn")
-            #     self.accuracy(test_inputs, test_outputs)
-        return
+    def early_stop(self, current_loss: float, patience: int = 2) -> bool:
+        if not hasattr(self, 'last_losses'):
+            self.last_losses = []
+        self.last_losses.append(current_loss)
+        
+        if len(self.last_losses) < patience + 1:
+            return False
+        
+        recent = self.last_losses[-(patience + 1):]
+        for i in range(1, len(recent)):
+            if recent[i] < recent[i - 1]:
+                return False
+        
+        return True
 
     def update_learning_rate(self, epoch: int) -> None:
         if self.lr_decay_type == "step":

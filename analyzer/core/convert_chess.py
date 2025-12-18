@@ -15,8 +15,8 @@ def load_chess_file_13B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
     CHESS_SIZE: int = 8 * 8
     NUMBER_BOARDS: int = 13
 
-    inputs: List[np.ndarray] = []
-    outputs: List[np.ndarray] = []
+    inputs_list: List[np.ndarray] = []
+    outputs_list: List[List[float]] = []
     with open(filepath, "r") as file:
         for game in file:
             words = game.split()
@@ -29,7 +29,7 @@ def load_chess_file_13B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
             elif "Nothing" in words:
                 detected_state = "Nothing"
             if detected_state is not None:
-                outputs.append(OUTPUTS[detected_state])
+                outputs_list.append(OUTPUTS[detected_state])
 
             index: int = 0
             boards_pieces: List[List[float]] = [
@@ -48,12 +48,10 @@ def load_chess_file_13B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
 
             for i in range(1, NUMBER_BOARDS):
                 boards_pieces[0].extend(boards_pieces[i])
-            boards: np.ndarray = np.array(boards_pieces[0])
-            inputs.append(boards)
+            boards: np.ndarray = np.array(boards_pieces[0], dtype=np.float32)
+            inputs_list.append(boards)
 
-        inputs = np.array(inputs)
-        outputs = np.array(outputs)
-    return inputs, outputs
+    return np.array(inputs_list, dtype=np.float32), np.array(outputs_list, dtype=np.float32)
 
 
 def load_chess_file_2B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
@@ -74,12 +72,12 @@ def load_chess_file_2B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
         "K": 6 / 7,
     }
 
-    inputs: List[np.ndarray] = []
-    outputs: List[np.ndarray] = []
+    inputs_list: List[np.ndarray] = []
+    outputs_list: List[List[float]] = []
     with open(filepath, "r") as file:
         for game in file:
-            black_board: List = []
-            white_board: List = []
+            black_board: List[float] = []
+            white_board: List[float] = []
             words = game.split()
 
             detected_state = None
@@ -90,7 +88,7 @@ def load_chess_file_2B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
             elif "Nothing" in words:
                 detected_state = "Nothing"
             if detected_state is not None:
-                outputs.append(OUTPUTS[detected_state])
+                outputs_list.append(OUTPUTS[detected_state])
 
             board_str: List[str] = words[0].split("/")
             for line in board_str:
@@ -105,8 +103,6 @@ def load_chess_file_2B(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
                         white_board.extend([7 / 7] * int(piece))
                         black_board.extend([7 / 7] * int(piece))
             black_board.extend(white_board)
-            boards: np.ndarray = np.array(black_board)
-            inputs.append(boards)
-        inputs = np.array(inputs)
-        outputs = np.array(outputs)
-    return inputs, outputs
+            boards: np.ndarray = np.array(black_board, dtype=np.float32)
+            inputs_list.append(boards)
+    return np.array(inputs_list, dtype=np.float32), np.array(outputs_list, dtype=np.float32)

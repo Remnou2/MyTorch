@@ -40,6 +40,7 @@ class NeuralNetwork:
             loss_deriv
         )
         self.last_losses: List[float] = []
+        self.total_epochs: int = 0  # Track total epochs across training sessions
 
     def __repr__(self) -> str:
         lines = ["NeuralNetwork("]
@@ -130,7 +131,7 @@ class NeuralNetwork:
                 layer.error_hidden(next_layer.error, next_layer.weight_matrix)
             layer.backward(self.learning_rate)
 
-    def early_stop(self, current_loss: float, patience: int = 2) -> bool:
+    def early_stop(self, current_loss: float, patience: int = 4) -> bool:
         if not hasattr(self, "last_losses"):
             self.last_losses = []
         self.last_losses.append(current_loss)
@@ -146,16 +147,21 @@ class NeuralNetwork:
         return True
 
     def update_learning_rate(self, epoch: int) -> None:
+        # Use total epochs for decay calculation to preserve state across sessions
+        if not hasattr(self, 'total_epochs'):
+            self.total_epochs = 0
+        total = self.total_epochs + epoch
+        
         if self.lr_decay_type == "step":
-            steps: int = epoch // self.lr_step_size
+            steps: int = total // self.lr_step_size
             self.learning_rate: float = self.initial_lr * (self.lr_decay_rate**steps)
         elif self.lr_decay_type == "exponential":
             self.learning_rate: float = self.initial_lr * np.exp(
-                -self.lr_decay_rate * epoch
+                -self.lr_decay_rate * total
             )
         elif self.lr_decay_type == "inverse_time":
             self.learning_rate: float = self.initial_lr / (
-                1.0 + self.lr_decay_rate * epoch
+                1.0 + self.lr_decay_rate * total
             )
 
         self.learning_rate: float = max(self.learning_rate, self.min_learning_rate)
@@ -192,8 +198,7 @@ class NeuralNetwork:
         input_data: np.ndarray,
         expected: np.ndarray,
         epochs: int,
-        test_inputs,
-        test_outputs,
+        name: str = "model",
     ) -> float:
         size = input_data.shape[0]
 
@@ -224,5 +229,11 @@ class NeuralNetwork:
                     print("Early stopping triggered.")
                     break
             if (epoch + 1) % 10 == 0:
-                self.save_network()
+                self.save_network(f"{name}_checkpoint{epoch + 1}.nn")
+        
+        # Update total epochs for future training sessions
+        if not hasattr(self, 'total_epochs'):
+            self.total_epochs = 0
+        self.total_epochs += epoch + 1
+        
         return avg_loss

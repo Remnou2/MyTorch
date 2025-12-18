@@ -15,4 +15,4 @@ def cross_entropy(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 def cross_entropy_derivation(y_pred: np.ndarray, y_true: np.ndarray) -> np.ndarray:
     epsilon = 1e-12
     y_pred = np.clip(y_pred, epsilon, 1. - epsilon)
-    return (y_pred - y_true) / y_true.size
+    return y_pred - y_true

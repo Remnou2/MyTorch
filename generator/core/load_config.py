@@ -11,12 +11,13 @@ from my_torch.utils.init_functions import *  # noqa: F403
 
 def load_config(args: List):
     for config_nb in range(int(len(args) / 2)):
-        with open(args[config_nb], "r") as f:
+        config_idx = config_nb * 2
+        with open(args[config_idx], "r") as f:
             data: Dict[str, Any] = json.load(f)
-        for file_nb in range(int(args[config_nb + 1])):
+        for file_nb in range(int(args[config_idx + 1])):
             nn_data: Dict[str, Any] = data["neural_network"]
             loss_func = globals()[nn_data["loss_function"]]
-            loss_deriv = globals()[nn_data[f"{nn_data['loss_function']}_derivation"]]
+            loss_deriv = globals()[f"{nn_data['loss_function']}_derivation"]
 
             nn = NeuralNetwork(
                 nn_data["learning_rate"],
@@ -32,15 +33,12 @@ def load_config(args: List):
             weight_init_func = globals()[nn_data["weight_initialization_function"]]
             bias_init_func = globals()[nn_data["bias_initialization_function"]]
 
+            first_layer = nn_data["layers"][0]
             nn.add_input(
                 nn_data["input_size"],
-                nn_data["layers"][0]["size"],
-                globals()[nn_data["layers"][0]["activation_function"]],
-                globals()[
-                    nn_data["layers"][0][
-                        f"{nn_data['layers'][0]['activation_function']}_derivation"
-                    ]
-                ],
+                first_layer["size"],
+                globals()[first_layer["activation_function"]],
+                globals()[f"{first_layer['activation_function']}_derivation"],
                 weight_init_func,
                 bias_init_func,
             )
@@ -48,7 +46,7 @@ def load_config(args: List):
                 nn.add_layer(
                     layer["size"],
                     globals()[layer["activation_function"]],
-                    globals()[layer[f"{layer['activation_function']}_derivation"]],
+                    globals()[f"{layer['activation_function']}_derivation"],
                     weight_init_func,
                     bias_init_func,
                 )

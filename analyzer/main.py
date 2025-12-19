@@ -53,14 +53,10 @@ def main() -> int:
         inputs, outputs = load_chess_file_13B(args.CHESSFILE)
 
         if args.train:
-            # test_inputs, test_outputs = load_chess_file_13B("dataset_unseen9k")
-
             print(f"Training dataset: {len(inputs)} samples")
-            # print(f"Test dataset: {len(test_inputs)} samples")
             print(f"Learning rate: {neural.learning_rate}")
 
-            # neural.train_batch(inputs, outputs, 100, test_inputs, test_outputs)
-            neural.train_batch(inputs, outputs, 100, None, None)
+            neural.train_batch(inputs, outputs, 100)
             neural.save_network("training_network.nn")
             print("\nNetwork saved!")
 

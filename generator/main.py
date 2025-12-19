@@ -18,7 +18,7 @@ from analyzer.core.convert_chess import load_chess_file_13B
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="./my_torch_generator",
-        usage="./my_torch_generator [--genetics base_config nb_generations] OR [config_file_1 nb_1 ...]",
+        usage="./my_torch_generator [--genetics load_file nb_generations] OR [config_file_1 nb_1 ...]",
         add_help=True,
     )
     parser.add_argument(
@@ -38,7 +38,7 @@ def parse_args() -> argparse.Namespace:
     if args.genetics:
         if len(args.configs) != 2:
             logger.error(
-                "Genetics mode requires exactly 2 arguments: base_config nb_generations"
+                "Genetics mode requires exactly 2 arguments: load_file nb_generations"
             )
             sys.exit(84)
     else:
@@ -51,7 +51,7 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
-def load_genetics_config(config_file: str, nb_generations: int) -> None:
+def load_genetics_config(load_file: str, nb_generations: int) -> None:
     genetic_manager = GeneticManager(max_generations=nb_generations)
 
     logger.info("="*60)
@@ -62,7 +62,7 @@ def load_genetics_config(config_file: str, nb_generations: int) -> None:
 
     generation = genetic_manager.create_new_generation()
     logger.info("Loading dataset...")
-    input, output = load_chess_file_13B("./dataset/10kdata.txt")
+    input, output = load_chess_file_13B(load_file)
     logger.info(f"Dataset loaded: {len(input)} samples")
 
     for gen_idx in range(0, genetic_manager.max_generations):

@@ -1,7 +1,6 @@
 from typing import Callable, List
 import numpy as np
 
-
 class Layer:
     def __init__(self, size_input: int, size_output: int):
         self.size_input: int = size_input
@@ -24,11 +23,13 @@ class Layer:
         derivative_func: Callable[[np.ndarray], np.ndarray],
         weight_func: Callable[[int, int], np.ndarray],
         bias_func: Callable[[int], np.ndarray],
+        gradient_clipping: float = 10.0,
     ) -> None:
         self.weight_matrix = weight_func(self.size_input, self.size_output)
         self.bias_vector = bias_func(self.size_output)
         self.activation_func = activation_func
         self.derivative_func = derivative_func
+        self.gradient_clipping = gradient_clipping
 
     def forward(self, input_data: np.ndarray) -> np.ndarray:
         self.input = input_data
@@ -68,7 +69,7 @@ class Layer:
         return self.error
 
     def gradient_weights(self) -> None:
-        max_grad: float = 10.0
+        max_grad: float = self.gradient_clipping
         if self.error.ndim == 1:
             self.gradient_weight = np.clip(
                 np.outer(self.error, self.input), -max_grad, max_grad
@@ -81,7 +82,7 @@ class Layer:
         return
 
     def gradient_biases(self) -> None:
-        max_grad: float = 10.0
+        max_grad: float = self.gradient_clipping
         if self.error.ndim == 1:
             self.gradient_bias = np.clip(self.error, -max_grad, max_grad)
         else:

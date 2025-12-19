@@ -39,8 +39,9 @@ class NeuralNetwork:
         self.loss_derivation: Callable[[np.ndarray, np.ndarray], np.ndarray] = (
             loss_deriv
         )
-        self.last_losses: List[float] = []
-        self.total_epochs: int = 0  # Track total epochs across training sessions
+        self.total_epochs: int = 0
+        self.best_loss: float = float("inf")
+        self.epochs_without_improvement: int = 0
 
     def __repr__(self) -> str:
         lines = ["NeuralNetwork("]
@@ -131,25 +132,24 @@ class NeuralNetwork:
                 layer.error_hidden(next_layer.error, next_layer.weight_matrix)
             layer.backward(self.learning_rate)
 
-    def early_stop(self, current_loss: float, patience: int = 4) -> bool:
-        if not hasattr(self, "last_losses"):
-            self.last_losses = []
-        self.last_losses.append(current_loss)
-
-        if len(self.last_losses) < patience + 1:
-            return False
-
-        recent = self.last_losses[-(patience + 1) :]
-        for i in range(1, len(recent)):
-            if recent[i] < recent[i - 1]:
-                return False
-
-        return True
+    def early_stop(self, current_loss: float, patience: int = 10, name: str = "model") -> bool:
+        if current_loss < self.best_loss:
+            self.best_loss = current_loss
+            self.epochs_without_improvement = 0
+            self.save_network(f"{name}_best.nn")
+        else:
+            self.epochs_without_improvement += 1
+        
+        if self.epochs_without_improvement >= patience:
+            return True
+        
+        if current_loss > self.best_loss * 1.2:
+            print(f"Loss exploded: {current_loss:.4f} > {self.best_loss:.4f} * 1.2")
+            return True
+        
+        return False
 
     def update_learning_rate(self, epoch: int) -> None:
-        # Use total epochs for decay calculation to preserve state across sessions
-        if not hasattr(self, 'total_epochs'):
-            self.total_epochs = 0
         total = self.total_epochs + epoch
         
         if self.lr_decay_type == "step":
@@ -199,10 +199,16 @@ class NeuralNetwork:
         expected: np.ndarray,
         epochs: int,
         name: str = "model",
+        update_learning_rate: bool = True,
+        early_stopping: bool = True,
+        patience: int = 5,
     ) -> float:
         size = input_data.shape[0]
+        self.best_loss = float('inf')
+        self.epochs_without_improvement = 0
 
         for epoch in range(epochs):
+            self.total_epochs += 1
             indices = np.random.permutation(size)
             shuffled_inputs = input_data[indices]
             shuffled_outputs = expected[indices]
@@ -221,19 +227,17 @@ class NeuralNetwork:
                 epoch_loss += np.mean(np.abs(batch_loss))
                 num_batches += 1
 
-            self.update_learning_rate(epoch)
+            if update_learning_rate:
+                self.update_learning_rate(epoch)
             if (epoch + 1) % 2 == 0:
                 avg_loss = epoch_loss / num_batches
                 print(f"Epoch {epoch + 1}/{epochs}, Loss: {avg_loss:.6f}")
-                if self.early_stop(avg_loss):
+                
+                if early_stopping and self.early_stop(avg_loss, patience, name):
                     print("Early stopping triggered.")
+                    print(f"Best model saved to {name}_best.nn with loss {self.best_loss:.6f}")
                     break
             if (epoch + 1) % 10 == 0:
                 self.save_network(f"{name}_checkpoint{epoch + 1}.nn")
-        
-        # Update total epochs for future training sessions
-        if not hasattr(self, 'total_epochs'):
-            self.total_epochs = 0
-        self.total_epochs += epoch + 1
         
         return avg_loss

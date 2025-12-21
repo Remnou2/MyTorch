@@ -95,7 +95,7 @@ def main() -> int:
                 print(f"\nOverall Accuracy: {correct}/{len(inputs)} ({accuracy:.2f}%)")
 
     except Exception as e:
-        logger.error("Error occurred:", e)
+        logger.error(f"Error occurred: {e}")
         return 84
     return 0
 
